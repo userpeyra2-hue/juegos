@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memoria</title>
+  <link rel="stylesheet" href="../../estilos.css">
+  <style>
+    .tablero {
+      display: grid;
+      grid-template-columns: repeat(4, 80px);
+      gap: 10px;
+    }
+    .carta {
+      width: 80px; height: 80px;
+      border-radius: 10px;
+      background: #2c3045;
+      font-size: 2.2rem;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: background .2s, transform .2s;
+    }
+    .carta:hover { transform: scale(1.04); }
+    .carta.oculta { color: transparent; }
+    .carta.visible { background: #3a4060; }
+    .carta.encontrada { background: #1f5a3a; cursor: default; }
+    .mensaje { margin-top: 1rem; font-size: 1.2rem; min-height: 1.5em; }
+    @media (max-width: 400px) {
+      .tablero { grid-template-columns: repeat(4, 64px); }
+      .carta { width: 64px; height: 64px; font-size: 1.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <a class="volver" href="../../">← Volver</a>
+  <h1>🧠 Memoria</h1>
+  <p class="marcador">Intentos: <b id="intentos">0</b> · Parejas: <b id="parejas">0</b>/8</p>
+  <div class="tablero" id="tablero"></div>
+  <p class="mensaje" id="mensaje"></p>
+  <button id="boton">Nueva partida</button>
+
+  <script>
+    const SIMBOLOS = ['🍎', '🍌', '🍇', '🍒', '🍉', '🍋', '🥝', '🍑'];
+    const tablero = document.getElementById('tablero');
+    const txtIntentos = document.getElementById('intentos');
+    const txtParejas = document.getElementById('parejas');
+    const mensaje = document.getElementById('mensaje');
+
+    let elegidas, intentos, parejas, bloqueado;
+
+    function barajar(lista) {
+      for (let i = lista.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [lista[i], lista[j]] = [lista[j], lista[i]];
+      }
+      return lista;
+    }
+
+    function nuevaPartida() {
+      elegidas = [];
+      intentos = 0;
+      parejas = 0;
+      bloqueado = false;
+      txtIntentos.textContent = 0;
+      txtParejas.textContent = 0;
+      mensaje.textContent = '';
+      tablero.innerHTML = '';
+
+      barajar([...SIMBOLOS, ...SIMBOLOS]).forEach(simbolo => {
+        const carta = document.createElement('div');
+        carta.className = 'carta oculta';
+        carta.textContent = simbolo;
+        carta.addEventListener('click', () => voltear(carta));
+        tablero.appendChild(carta);
+      });
+    }
+
+    function voltear(carta) {
+      if (bloqueado || !carta.classList.contains('oculta')) return;
+      carta.classList.replace('oculta', 'visible');
+      elegidas.push(carta);
+      if (elegidas.length < 2) return;
+
+      intentos++;
+      txtIntentos.textContent = intentos;
+      const [a, b] = elegidas;
+
+      if (a.textContent === b.textContent) {
+        a.className = b.className = 'carta encontrada';
+        elegidas = [];
+        parejas++;
+        txtParejas.textContent = parejas;
+        if (parejas === SIMBOLOS.length) {
+          mensaje.textContent = `🎉 ¡Ganaste en ${intentos} intentos!`;
+        }
+      } else {
+        bloqueado = true;
+        setTimeout(() => {
+          a.classList.replace('visible', 'oculta');
+          b.classList.replace('visible', 'oculta');
+          elegidas = [];
+          bloqueado = false;
+        }, 800);
+      }
+    }
+
+    document.getElementById('boton').addEventListener('click', nuevaPartida);
+    nuevaPartida();
+  </script>
+</body>
+</html>

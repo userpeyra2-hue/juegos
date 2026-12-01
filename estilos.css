@@ -1,0 +1,55 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: system-ui, "Segoe UI", sans-serif;
+  background: #14161f;
+  color: #e8e9f0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 1rem;
+}
+
+h1 { font-size: 2.4rem; margin-bottom: .4rem; }
+.subtitulo { color: #9aa0b4; margin-bottom: 2rem; }
+
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.2rem;
+  width: 100%;
+  max-width: 760px;
+}
+
+.tarjeta {
+  background: #1f2230;
+  border: 1px solid #2c3045;
+  border-radius: 12px;
+  padding: 1.4rem;
+  text-decoration: none;
+  color: inherit;
+  transition: transform .15s, border-color .15s;
+}
+.tarjeta:hover { transform: translateY(-3px); border-color: #5b8cff; }
+.tarjeta .icono { font-size: 2.4rem; }
+.tarjeta h2 { margin: .6rem 0 .3rem; font-size: 1.2rem; }
+.tarjeta p { color: #9aa0b4; font-size: .92rem; }
+
+.volver { color: #5b8cff; text-decoration: none; margin-bottom: 1rem; align-self: flex-start; }
+.marcador { margin: .6rem 0 1rem; color: #9aa0b4; }
+.marcador b { color: #e8e9f0; }
+
+button {
+  background: #5b8cff;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: .6rem 1.2rem;
+  font-size: 1rem;
+  cursor: pointer;
+  margin-top: 1rem;
+}
+button:hover { background: #4a78e6; }
+
+footer { margin-top: auto; padding-top: 2rem; color: #5d6278; font-size: .85rem; }
