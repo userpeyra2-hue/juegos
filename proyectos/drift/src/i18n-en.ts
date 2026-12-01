@@ -94,6 +94,7 @@ export const EN: Record<string, string> = {
   'Tenés que llegar entre los 3 primeros para aprobar.': 'You have to finish in the top 3 to pass.',
   'Aprobá 2 de los 3 eventos de un país para desbloquear el siguiente. En las carreras tenés que llegar entre los 3 primeros; cuanto mejor el puesto, más dinero.': 'Pass 2 of the 3 events in a country to unlock the next one. In races you must finish in the top 3; the better your position, the more money.',
   'Más agarre y el auto va hacia donde apuntás. Para doblar cerrado, mantené derrapar mientras girás: cuanto más largo el derrape, más turbo al soltar. Apagado = simulación.': 'More grip and the car goes where you point it. For tight turns, hold drift while steering: the longer the drift, the bigger the boost when you let go. Off = simulation.',
+  'Mirar atrás (mantener)': 'Look back (hold)', 'mirar atrás': 'look back',
   'Derrapar': 'Drift', 'derrapar': 'drift', 'Manejo arcade': 'Arcade handling',
   'Más agarre y el auto se endereza solo, como en los juegos de mundo abierto. Para derrapar, mantené el botón de derrapar. Apagado = simulación.': 'More grip and the car straightens itself, like in open-world games. Hold the drift button to drift. Off = simulation.',
   'Acelerar': 'Throttle', 'Frenar / reversa': 'Brake / reverse', 'Girar a la izquierda': 'Steer left', 'Girar a la derecha': 'Steer right', 'Freno de mano': 'Handbrake',

@@ -51,10 +51,19 @@ export class CameraRig {
 
   snap() { this.first = true; }
 
+  /** Mientras está en true se mira para atrás (sin transición; al soltar vuelve directo). */
+  lookBack = false;
+
   update(dt: number, car: { x: number; y: number; z: number; heading: number; vx: number; vz: number; speed: number }, shake = 0) {
     const cam = this.camera;
     const fwdX = Math.sin(car.heading), fwdZ = Math.cos(car.heading);
-    if (this.mode === 'hood') {
+    if (this.lookBack) {
+      // cámara trasera: adelante del auto, mirando hacia atrás
+      cam.fov = 62;
+      cam.position.set(car.x + fwdX * 6.2, car.y + 2.3, car.z + fwdZ * 6.2);
+      cam.lookAt(car.x - fwdX * 2, car.y + 0.9, car.z - fwdZ * 2);
+      this.first = true; // al soltar, la cámara normal aparece en su lugar sin animación
+    } else if (this.mode === 'hood') {
       cam.fov = 72;
       cam.position.set(car.x + fwdX * 0.4, car.y + 1.25, car.z + fwdZ * 0.4);
       cam.lookAt(car.x + fwdX * 20, car.y + 0.9, car.z + fwdZ * 20);

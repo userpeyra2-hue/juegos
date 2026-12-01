@@ -110,6 +110,7 @@ export interface CarState {
   driftDir: number; // derrape tipo kart: 0 no, +1 hacia la izquierda, -1 hacia la derecha
   driftCharge: number; // segundos de derrape acumulados (turbo al soltar)
   boostTime: number; // turbo activo (s)
+  driftT: number; // tiempo desde que empezó el derrape (entrada suave)
   // salidas útiles
   speed: number;
   slipAngle: number; // ángulo de derrape (rad)
@@ -133,7 +134,7 @@ export function createState(track: Track, slot: { x: number; z: number; y: numbe
     x: slot.x, y: slot.y, z: slot.z, vx: 0, vy: 0, vz: 0, heading: slot.heading, yawRate: 0, steer: 0,
     wheels: [wheel(), wheel(), wheel(), wheel()],
     engineW: 0, gear: 1, shiftTimer: 0, pendingGear: 1, clutchIn: true, boost: 0, temp: 20,
-    axS: 0, ayS: 0, grounded: true, lastGroundY: slot.y, hint: slot.i, reverseTimer: 0, shiftCool: 0, driftOn: false, stab: 1, driftDir: 0, driftCharge: 0, boostTime: 0,
+    axS: 0, ayS: 0, grounded: true, lastGroundY: slot.y, hint: slot.i, reverseTimer: 0, shiftCool: 0, driftOn: false, stab: 1, driftDir: 0, driftCharge: 0, boostTime: 0, driftT: 0,
     speed: 0, slipAngle: 0, wallHit: 0, wallGap: 99, trackD: 0, limiter: false,
   };
 }
@@ -175,10 +176,9 @@ export function stepCar(s: CarState, p: VehicleParams, c: Controls, assist: Driv
   const drift = c.drift ?? 0;
   const held = drift > 0.5;
   if (arcade) {
-    // derrape tipo kart: un saltito al apretar, el lado se elige con el volante y se sostiene mientras
-    // mantenés el botón; cuanto más largo, más turbo al soltar
-    if (held && !s.driftOn && s.grounded && speed > 4) s.vy = Math.max(s.vy, 2.4);
-    if (held && s.driftDir === 0 && Math.abs(c.steer) > 0.3 && speed > 9) { s.driftDir = c.steer > 0 ? -1 : 1; s.driftCharge = 0; }
+    // derrape tipo kart: el lado se elige con el volante y se sostiene mientras mantenés el botón;
+    // cuanto más largo, más turbo al soltar
+    if (held && s.driftDir === 0 && Math.abs(c.steer) > 0.3 && speed > 9 && s.grounded) { s.driftDir = c.steer > 0 ? -1 : 1; s.driftCharge = 0; s.driftT = 0; }
     if (s.driftDir !== 0 && (!held || speed < 6)) {
       const lvl = driftLevel(s.driftCharge);
       if (!held && lvl > 0) s.boostTime = BOOST_TIME[lvl];
@@ -495,11 +495,17 @@ export function stepCar(s: CarState, p: VehicleParams, c: Controls, assist: Driv
     const dir = s.driftDir;
     const turn = Math.max(-1, Math.min(1, -c.steer * dir)); // 1 = hacia adentro de la curva
     const V = Math.hypot(s.vx, s.vz);
-    const yawT = dir * (0.4 + 0.3 * (turn + 1)) * Math.min(2.4, 17 / Math.max(5, V));
-    s.yawRate += (yawT - s.yawRate) * Math.min(1, 7 * dt);
+    // entrada suave: en ~0.6 s pasa del giro normal al del derrape (no se cruza de golpe)
+    s.driftT += dt;
+    const k = Math.min(1, s.driftT / 0.6), ease = k * k * (3 - 2 * k);
+    const maxYaw = (1.3 * G) / Math.max(1, Math.abs(u));
+    const normalYaw = Math.max(-maxYaw, Math.min(maxYaw, (u * Math.tan(s.steer)) / (p.a + p.b)));
+    const driftYaw = dir * (0.4 + 0.3 * (turn + 1)) * Math.min(2.4, 17 / Math.max(5, V));
+    const yawT = normalYaw + (driftYaw - normalYaw) * ease;
+    s.yawRate += (yawT - s.yawRate) * Math.min(1, 4 * dt);
     const fu = s.vx * sinH + s.vz * cosH, fw = s.vx * cosH - s.vz * sinH;
     const beta = Math.atan2(fw, Math.max(0.5, fu));
-    const nb = beta + (-dir * 0.42 - beta) * Math.min(1, 5 * dt);
+    const nb = beta + (-dir * 0.42 * ease - beta) * Math.min(1, 3 * dt);
     const keep = c.throttle > 0.3 ? Math.max(V, speed * (1 - 0.1 * dt)) : V;
     s.vx = keep * (Math.cos(nb) * sinH + Math.sin(nb) * cosH);
     s.vz = keep * (Math.cos(nb) * cosH - Math.sin(nb) * sinH);

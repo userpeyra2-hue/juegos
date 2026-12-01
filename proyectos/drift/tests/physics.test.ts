@@ -95,6 +95,24 @@ describe('física', () => {
     expect(after).toBeLessThan(8);
   });
 
+  it('arcade: el derrape no hace saltar el auto y entra de a poco', () => {
+    let maxLift = 0, slipEarly = 0, slipLate = 0, maxYawJump = 0, prevYaw = 0;
+    run('hibiki', 7, (t, s) => {
+      if (t < 4) { prevYaw = s.yawRate; return { throttle: 1 }; }
+      maxLift = Math.max(maxLift, s.vy);
+      if (t < 5.5) maxYawJump = Math.max(maxYawJump, Math.abs(s.yawRate - prevYaw)); // (después choca contra el muro de la pista de prueba)
+      prevYaw = s.yawRate;
+      const slip = Math.abs(s.slipAngle) * 57.3;
+      if (t > 4.18 && t < 4.22) slipEarly = slip;
+      if (t > 5.4 && t < 5.45) slipLate = slip;
+      return { throttle: 1, drift: 1, steer: -0.6 };
+    }, arcade);
+    expect(maxLift).toBeLessThan(0.5); // sin salto
+    expect(slipEarly).toBeLessThan(10); // a los 0.2 s todavía no está cruzado
+    expect(slipLate).toBeGreaterThan(15); // después sí derrapa
+    expect(maxYawJump).toBeLessThan(0.06); // sin tirones de un paso a otro
+  });
+
   it('es determinista', () => {
     const p = buildParams(newOwnedCar('kumo'));
     const a = createState(track, gridAt(150));

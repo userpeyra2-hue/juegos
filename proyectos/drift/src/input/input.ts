@@ -4,12 +4,12 @@
 // Se guarda en localStorage ("controls.cfg" del navegador).
 import type { Controls } from '../physics/vehicle.ts';
 
-export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'drift' | 'handbrake' | 'shiftUp' | 'shiftDown' | 'clutch' | 'camera' | 'reset' | 'pause' | 'chat';
-export const ACTIONS: Action[] = ['throttle', 'brake', 'left', 'right', 'drift', 'handbrake', 'shiftUp', 'shiftDown', 'clutch', 'camera', 'reset', 'pause', 'chat'];
+export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'drift' | 'handbrake' | 'shiftUp' | 'shiftDown' | 'clutch' | 'camera' | 'lookBack' | 'reset' | 'pause' | 'chat';
+export const ACTIONS: Action[] = ['throttle', 'brake', 'left', 'right', 'drift', 'handbrake', 'shiftUp', 'shiftDown', 'clutch', 'camera', 'lookBack', 'reset', 'pause', 'chat'];
 export const ACTION_NAMES: Record<Action, string> = {
   throttle: 'Acelerar', brake: 'Frenar / reversa', left: 'Girar a la izquierda', right: 'Girar a la derecha',
   drift: 'Derrapar', handbrake: 'Freno de mano', shiftUp: 'Subir cambio', shiftDown: 'Bajar cambio', clutch: 'Embrague',
-  camera: 'Cambiar cámara', reset: 'Volver al último checkpoint', pause: 'Pausa', chat: 'Chat (online)',
+  camera: 'Cambiar cámara', lookBack: 'Mirar atrás (mantener)', reset: 'Volver al último checkpoint', pause: 'Pausa', chat: 'Chat (online)',
 };
 
 export type Device = 'keyboard' | 'gamepad';
@@ -28,12 +28,12 @@ export interface ControlConfig {
 export const DEFAULT_CONTROLS: ControlConfig = {
   keyboard: {
     throttle: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-    drift: ['ShiftLeft', 'ShiftRight'], handbrake: ['Space'], shiftUp: ['KeyE'], shiftDown: ['KeyQ'], clutch: ['ControlLeft'],
-    camera: ['KeyC'], reset: ['KeyR'], pause: ['Escape', 'KeyP'], chat: ['KeyT'],
+    drift: ['ShiftLeft', 'ShiftRight'], handbrake: ['Space'], shiftUp: ['KeyE'], shiftDown: ['KeyQ'], clutch: ['KeyF'],
+    camera: ['KeyC'], lookBack: ['ControlLeft', 'ControlRight'], reset: ['KeyR'], pause: ['Escape', 'KeyP'], chat: ['KeyT'],
   },
   gamepad: {
     throttle: ['b7'], brake: ['b6'], left: ['a0-'], right: ['a0+'], drift: ['b4'], handbrake: ['b0'],
-    shiftUp: ['b5'], shiftDown: ['b2'], clutch: ['b1'], camera: ['b3'], reset: ['b8'], pause: ['b9'], chat: [],
+    shiftUp: ['b5'], shiftDown: ['b2'], clutch: ['b1'], camera: ['b3'], lookBack: ['b10'], reset: ['b8'], pause: ['b9'], chat: [],
   },
   deadzone: 0.12, curve: 1.6, triggerSens: 1, steerMode: 'progressive', keySteerSpeed: 5, vibration: 0.7,
 };
@@ -44,18 +44,22 @@ function loadConfig(): ControlConfig {
     const raw = localStorage.getItem(KEY);
     if (!raw) return structuredClone(DEFAULT_CONTROLS);
     const c = JSON.parse(raw);
-    // controles guardados antes del botón de derrapar: Shift y LB pasan a ser "Derrapar"
-    if (c.keyboard && !c.keyboard.drift) {
+    // controles guardados antes de una acción nueva: se liberan sus teclas por defecto para que no choquen
+    const free = (keys: string[], pads: string[]) => {
       const d = DEFAULT_CONTROLS;
-      if (c.gamepad?.handbrake) c.gamepad.handbrake = (c.gamepad.handbrake as string[]).filter(b => b !== 'b2');
-      const fixes: [Record<string, string[]>, Record<Action, string[]>, string[]][] = [[c.keyboard, d.keyboard, ['ShiftLeft', 'ShiftRight']], [c.gamepad ?? {}, d.gamepad, ['b4']]];
+      const fixes: [Record<string, string[]>, Record<Action, string[]>, string[]][] = [[c.keyboard, d.keyboard, keys], [c.gamepad ?? {}, d.gamepad, pads]];
       for (const [map, def, taken] of fixes) {
         for (const a of Object.keys(map) as Action[]) {
           map[a] = (map[a] as string[]).filter(b => !taken.includes(b));
-          if (!map[a].length) map[a] = [...def[a]];
+          if (!map[a].length && def[a]) map[a] = [...def[a]].filter(b => !taken.includes(b));
         }
       }
+    };
+    if (c.keyboard && !c.keyboard.drift) { // Shift y LB pasan a ser "Derrapar"
+      if (c.gamepad?.handbrake) c.gamepad.handbrake = (c.gamepad.handbrake as string[]).filter(b => b !== 'b2');
+      free(['ShiftLeft', 'ShiftRight'], ['b4']);
     }
+    if (c.keyboard && !c.keyboard.lookBack) free(['ControlLeft', 'ControlRight'], ['b10']); // Ctrl y L3: "Mirar atrás"
     return {
       ...structuredClone(DEFAULT_CONTROLS), ...c,
       keyboard: { ...DEFAULT_CONTROLS.keyboard, ...c.keyboard },
