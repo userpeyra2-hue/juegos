@@ -75,20 +75,23 @@ describe('física', () => {
     }
   });
 
-  it('arcade: manteniendo derrapar el auto cruza la cola y lo sostiene; al soltar se endereza', () => {
-    let drifting = 0, after = 99;
-    run('hibiki', 12, (t, s) => {
+  it('arcade: derrape tipo kart que dobla sin perder velocidad, carga turbo y al soltar se endereza', () => {
+    let drifting = 0, vIn = 0, vOut = 0, boost = 0, after = 99;
+    run('hibiki', 9, (t, s) => {
       const slip = Math.abs(s.slipAngle) * 57.3;
-      if (t < 3.5) return { throttle: 1 };
-      if (t < 8) {
-        if (t > 4 && slip > 15 && s.speed > 6) drifting += 1 / TPS;
-        // contravolante simple
-        return { throttle: 0.8, drift: 1, steer: slip > 25 ? 0.2 : -1 };
+      if (t < 4) { vIn = s.speed; return { throttle: 1 }; }
+      if (t < 6.2) {
+        if (t > 4.5 && slip > 12) drifting += 1 / TPS;
+        vOut = s.speed;
+        return { throttle: 1, drift: 1, steer: -0.4 };
       }
-      if (t > 10.5) after = Math.min(after, slip);
-      return { throttle: 0.5 };
+      boost = Math.max(boost, s.boostTime);
+      if (t > 6.55 && t < 6.65) after = Math.min(after, slip);
+      return { throttle: 1 };
     }, arcade);
-    expect(drifting).toBeGreaterThan(2);
+    expect(drifting).toBeGreaterThan(1.2);
+    expect(vOut).toBeGreaterThan(vIn * 0.85);
+    expect(boost).toBeGreaterThan(0.5);
     expect(after).toBeLessThan(8);
   });
 

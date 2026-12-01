@@ -25,7 +25,7 @@ registerScreen('options', root => {
       </div>
       <div>
         <div class="tarjeta"><h3>${t('Conducción')}</h3>
-          <div class="opcion"><span>${t('Manejo arcade')}<small>${t('Más agarre y el auto se endereza solo, como en los juegos de mundo abierto. Para derrapar, mantené el botón de derrapar. Apagado = simulación.')}</small></span><input type="checkbox" data-k="arcade"></div>
+          <div class="opcion"><span>${t('Manejo arcade')}<small>${t('Más agarre y el auto va hacia donde apuntás. Para doblar cerrado, mantené derrapar mientras girás: cuanto más largo el derrape, más turbo al soltar. Apagado = simulación.')}</small></span><input type="checkbox" data-k="arcade"></div>
           <div class="opcion"><span>${t('Caja automática')}<small>${t('Con caja manual se usan las teclas de cambios y el embrague (clutch kick).')}</small></span><input type="checkbox" data-k="autoGear"></div>
           <div class="opcion"><span>${t('Contravolante asistido')}<small>${t('Las ruedas delanteras apuntan solas hacia donde desliza el auto. Ideal para jugar con teclado.')}</small></span><span><input type="range" min="0" max="1" step="0.05" data-k="countersteer"> <b class="v-cs"></b></span></div>
           <div class="opcion"><span>${t('Minimapa')}</span><input type="checkbox" data-k="showMinimap"></div>

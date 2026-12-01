@@ -11,6 +11,7 @@ import type { PlayParams } from './play.ts';
 import { t } from '../i18n.ts';
 
 const MODES: { id: GameMode; desc: string }[] = [
+  { id: 'race', desc: 'Contra 7 pilotos de la IA' },
   { id: 'free', desc: 'Sin tiempo ni presión' },
   { id: 'driftattack', desc: 'Sumá puntos de drift' },
   { id: 'timeattack', desc: 'Contra el reloj y tu fantasma' },
@@ -30,7 +31,7 @@ function trackInfo(id: string) {
 }
 
 let lastSel = 'ar';
-let lastMode: GameMode = 'driftattack';
+let lastMode: GameMode = 'race';
 let lastRev = false;
 
 registerScreen('play', (root, params) => {

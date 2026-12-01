@@ -10,12 +10,16 @@ export const CAREER_ORDER = ['ar', 'br', 'mx', 'la', 'ca', 'es', 'pt', 'it', 'ng
 export interface CareerEvent { mode: GameMode; reversed: boolean; laps: number; name: string }
 export function careerEvents(trackId: string): CareerEvent[] {
   const def = trackDef(trackId);
+  // las carreras son contra 7 pilotos de la IA: 1º = S, 2º = A, 3º = B (aprueba), 4º o peor = C
   return [
-    { mode: 'driftattack', reversed: false, laps: 1, name: 'Ataque de drift' },
-    { mode: 'timeattack', reversed: true, laps: def.laps, name: 'Contrarreloj (invertida)' },
+    { mode: 'race', reversed: false, laps: def.laps, name: 'Carrera' },
+    { mode: 'race', reversed: true, laps: def.laps, name: 'Carrera (invertida)' },
     { mode: 'tandem', reversed: false, laps: 1, name: 'Tándem contra la IA' },
   ];
 }
+
+/** Dificultad de la IA en cada país de la carrera (va subiendo). */
+export const careerDifficulty = (trackId: string) => 0.15 + Math.max(0, CAREER_ORDER.indexOf(trackId)) * 0.085;
 
 const GRADE_MUL: Record<Grade, number> = { S: 1.6, A: 1.25, B: 1, C: 0.15 };
 const GRADE_RANK: Record<Grade, number> = { C: 0, B: 1, A: 2, S: 3 };

@@ -83,6 +83,24 @@ export class Particles {
     this.a0[k] = p.alpha * Math.min(1, strength);
   }
 
+  /** Chispas del derrape tipo kart (color según la carga del turbo). */
+  spark(x: number, y: number, z: number, vx: number, vz: number, color: string) {
+    const k = this.next;
+    this.next = (this.next + 1) % MAX;
+    this.pos[k * 3] = x + (Math.random() - 0.5) * 0.3;
+    this.pos[k * 3 + 1] = y + 0.15;
+    this.pos[k * 3 + 2] = z + (Math.random() - 0.5) * 0.3;
+    this.vel[k * 3] = vx * 0.6 + (Math.random() - 0.5) * 3;
+    this.vel[k * 3 + 1] = 1 + Math.random() * 2;
+    this.vel[k * 3 + 2] = vz * 0.6 + (Math.random() - 0.5) * 3;
+    this.tmp.set(color);
+    this.col[k * 3] = this.tmp.r; this.col[k * 3 + 1] = this.tmp.g; this.col[k * 3 + 2] = this.tmp.b;
+    this.maxLife[k] = this.life[k] = 0.25 + Math.random() * 0.2;
+    this.size[k] = 0.35;
+    this.grow[k] = -0.2;
+    this.a0[k] = 1;
+  }
+
   update(dt: number) {
     for (let k = 0; k < MAX; k++) {
       if (this.life[k] <= 0) { this.alpha[k] = 0; continue; }

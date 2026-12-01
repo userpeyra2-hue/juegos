@@ -17,8 +17,14 @@ Juego de drift en 3D para el navegador (PC, teclado o mando). Se juega en
 - **10 pistas** (Argentina, Brasil, Portugal, California, Los Ángeles, España, Italia, Nigeria,
   Australia y México), en sentido normal e invertido, con zonas de drift, checkpoints, minimapa,
   récords y fantasma de tu mejor vuelta.
-- **Modos**: carrera (escalera por países), drift libre, contrarreloj, ataque de drift,
-  tándem contra la IA y online.
+- **Carreras contra 7 pilotos de la IA** con la misma física que vos, hitbox y choques entre
+  autos (empujan, rebotan y giran según dónde se tocan). Puesto 1º = S, 2º = A, 3º = B.
+- **Manejo arcade** (por defecto): el auto va hacia donde apuntás. Para doblar cerrado se
+  mantiene **Derrapar** (Shift / LB) mientras girás: salta, cruza la cola y carga turbo
+  (chispas azules → naranjas → violetas); al soltar sale el turbo. Se puede pasar a simulación
+  en Opciones.
+- **Modos**: carrera (escalera por países), carrera suelta, drift libre, contrarreloj,
+  ataque de drift, tándem contra la IA y online.
 - **Controles** reasignables para teclado y mando, con detección de conflictos, zona muerta,
   curva, gatillos, dirección lineal o progresiva y vibración.
 - **Idiomas**: español e inglés (usa el mismo idioma que elijas en la página).

@@ -9,7 +9,9 @@ import { Particles, Skids } from '../render/effects.ts';
 import { environment, fit, getRenderer, shouldDraw } from '../render/renderer.ts';
 import { buildParams } from '../car/stats.ts';
 import { carDef, CARS, engineDef, trackDef } from '../data/index.ts';
-import { createState, DT, engineRpm, NO_CONTROLS, stepCar, type CarState, type Controls, type VehicleParams } from '../physics/vehicle.ts';
+import { createState, DT, driftLevel, engineRpm, NO_CONTROLS, stepCar, type CarState, type Controls, type VehicleParams } from '../physics/vehicle.ts';
+import { AIDriver, makeRivals } from './racers.ts';
+import { collideCars, hitCircles } from '../physics/collide.ts';
 import { DriftScore, driftGrade, referenceLap, timeGrade, GRADE_COLORS, type Grade } from './scoring.ts';
 import { CameraRig, CAM_MODES, CAM_NAMES } from './camera.ts';
 import { GhostRecorder, ghostPose, LeaderAI } from './ai.ts';
@@ -47,6 +49,8 @@ export interface RaceConfig {
   name: string;
   online?: NetAdapter;
   careerLabel?: string;
+  /** Dificultad de los rivales de la IA (0..1). */
+  difficulty?: number;
   onExit: (result: RaceResult | null, retry: boolean) => void;
 }
 
@@ -77,14 +81,16 @@ interface SimCar {
   status: { score: number; combo: number; drift: number; lap: number; done: boolean; time: number; tandem: number };
   visOffset: THREE.Vector3; // corrección suave después de una reconciliación
   visYaw: number;
+  ai: AIDriver | null; // piloto de la IA (carreras)
 }
 
 const S_FIELDS = 27;
+const SPARK_COLORS = ['#fff6d8', '#4dc3ff', '#ffb84d', '#c86bff'];
 export function encodeState(s: CarState): number[] {
   const r = (v: number) => Math.round(v * 1e4) / 1e4;
   return [s.x, s.y, s.z, s.vx, s.vy, s.vz, s.heading, s.yawRate, s.steer, s.engineW, s.gear, s.shiftTimer, s.pendingGear,
     s.clutchIn ? 1 : 0, s.boost, s.temp, s.axS, s.ayS, s.wheels[0].w, s.wheels[1].w, s.wheels[2].w, s.wheels[3].w, s.hint,
-    s.grounded ? 1 : 0, s.lastGroundY, s.shiftCool, s.reverseTimer, s.stab, s.driftOn ? 1 : 0].map(r);
+    s.grounded ? 1 : 0, s.lastGroundY, s.shiftCool, s.reverseTimer, s.stab, s.driftOn ? 1 : 0, s.driftDir, s.driftCharge, s.boostTime].map(r);
 }
 export function decodeState(a: number[], into: CarState) {
   if (a.length < S_FIELDS) return;
@@ -94,6 +100,7 @@ export function decodeState(a: number[], into: CarState) {
   for (let i = 0; i < 4; i++) into.wheels[i].w = a[18 + i];
   into.hint = a[22]; into.grounded = a[23] === 1; into.lastGroundY = a[24]; into.shiftCool = a[25]; into.reverseTimer = a[26];
   into.stab = a[27] ?? 1; into.driftOn = a[28] === 1;
+  into.driftDir = a[29] ?? 0; into.driftCharge = a[30] ?? 0; into.boostTime = a[31] ?? 0;
 }
 const packControls = (c: Controls) => [c.throttle, c.brake, c.steer, c.handbrake, c.clutch, c.shiftUp ? 1 : 0, c.shiftDown ? 1 : 0, c.drift ?? 0].map(v => Math.round(v * 100) / 100);
 const unpackControls = (a: number[]): Controls => ({ throttle: a[0], brake: a[1], steer: a[2], handbrake: a[3], clutch: a[4], shiftUp: a[5] === 1, shiftDown: a[6] === 1, drift: a[7] ?? 0 });
@@ -157,6 +164,7 @@ export class RaceSession {
   private standings: Standing[] | null = null;
   private firstFinish = 0;
   private offDevice: (() => void) | null = null;
+  private lastBoost = 0;
 
   constructor(root: HTMLElement, cfg: RaceConfig) {
     this.cfg = cfg;
@@ -188,6 +196,17 @@ export class RaceSession {
         const kind = p.id === cfg.online.localId ? 'local' : cfg.online.role === 'host' ? 'sim' : 'remote';
         this.addCar(p.id, p.name, p.car, p.slot, kind);
       }
+    } else if (cfg.mode === 'race') {
+      // carrera contra 7 pilotos de la IA; el jugador larga en el medio de la grilla
+      const rivals = makeRivals(7, cfg.difficulty ?? 0.4);
+      const mySlot = 5;
+      let k = 0;
+      for (let slot = 0; slot < 8; slot++) {
+        if (slot === mySlot) { this.addCar('local', cfg.name, cfg.car, slot, 'local'); continue; }
+        const r = rivals[k++];
+        const car = this.addCar('ia' + k, r.name, r.car, slot, 'sim');
+        car.ai = new AIDriver(r.skill);
+      }
     } else {
       this.addCar('local', cfg.name, cfg.car, 0, 'local');
     }
@@ -199,7 +218,7 @@ export class RaceSession {
       this.leaderModel = buildCar(other, { ...this.me.owned.visual, color1: '#f4f4f4', color2: '#e8204a', decals: [{ shape: 'Franja', color: '#e8204a', x: 0.5, y: 0.5, scale: 0.4, rot: 0, zone: 'side' }], underglow: '', spoiler: 2, wheel: 4 }, { lights: this.world.night });
       this.world.scene.add(this.leaderModel.group);
     }
-    if (!cfg.online && cfg.mode !== 'tandem' && settings.showGhost) {
+    if (!cfg.online && cfg.mode !== 'tandem' && cfg.mode !== 'race' && settings.showGhost) {
       this.ghost = loadGhost(cfg.trackId, cfg.reversed);
       if (this.ghost) {
         const gd = carDef(this.ghost.carId);
@@ -268,7 +287,7 @@ export class RaceSession {
       model, progress: { lapsDone: -1, nextCp: 0, lastCp: g.i, lapStart: 0, laps: [], finished: false, finishTime: 0, wrongWay: 0 },
       kind, ackSeq: 0, snaps: [], voice: null, label,
       status: { score: 0, combo: 1, drift: 0, lap: 0, done: false, time: 0, tandem: 0 },
-      visOffset: new THREE.Vector3(), visYaw: 0,
+      visOffset: new THREE.Vector3(), visYaw: 0, ai: null,
     };
     this.cars.push(car);
     return car;
@@ -359,11 +378,23 @@ export class RaceSession {
     for (const car of this.cars) {
       car.prev.x = car.state.x; car.prev.y = car.state.y; car.prev.z = car.state.z; car.prev.heading = car.state.heading;
     }
+    // pilotos de la IA: deciden sus controles
+    const states = this.cars.map(x => x.state);
+    const myDist = this.raceDist(this.me);
+    for (const car of this.cars) {
+      if (!car.ai) continue;
+      // ritmo: un poco más lentos si te sacan mucha ventaja, un poco más rápidos si quedan muy atrás
+      const gap = myDist - this.raceDist(car);
+      car.ai.pace = Math.max(0.95, Math.min(1.05, 1 + gap * 0.0003));
+      car.controls = car.ai.drive(car.state, this.track, states, DT);
+      if (car.ai.needsReset) { car.ai.needsReset = false; this.respawn(car); }
+    }
     // autos simulados acá
     for (const car of this.cars) {
       if (car.kind === 'remote') continue;
       const ctl = car.kind === 'local' ? c : (this.started ? car.controls : { ...car.controls, clutch: 1, handbrake: 1 });
-      stepCar(car.state, car.params, ctl, { autoGear: car.kind === 'local' ? settings.autoGear : true, countersteer: settings.countersteer, arcade: settings.arcade }, this.track);
+      const assist = car.ai ? { autoGear: true, countersteer: 0.5, arcade: true } : { autoGear: car.kind === 'local' ? settings.autoGear : true, countersteer: settings.countersteer, arcade: settings.arcade };
+      stepCar(car.state, car.params, ctl, assist, this.track);
       if (car.kind === 'sim') { car.controls.shiftUp = false; car.controls.shiftDown = false; }
     }
     if (online?.role === 'client') {
@@ -371,8 +402,9 @@ export class RaceSession {
       this.inputHistory.push({ seq: this.seq, c });
       if (this.inputHistory.length > 240) this.inputHistory.shift();
     }
-    // choques entre autos (host u offline)
-    if ((!online || online.role === 'host') && online?.collisions) this.carCollisions();
+    // choques entre autos: offline contra la IA, y online en el host si la sala los tiene activados
+    if (online ? online.role === 'host' && online.collisions : this.cars.length > 1) this.carCollisions();
+    if (this.leader && this.started) this.leaderCollision();
 
     if (this.started) {
       this.time += DT;
@@ -404,6 +436,10 @@ export class RaceSession {
         this.recorder.add(DT, s);
       }
     }
+    // turbo del derrape (tuyo)
+    const b = this.me.state.boostTime;
+    if (b > this.lastBoost + 0.2) { sfx('go'); this.flash(tr('¡Turbo!'), 'good'); rumble(0.5, 0.3, 200); }
+    this.lastBoost = b;
     // golpes
     const hit = this.me.state.wallHit;
     if (hit > 1.5) {
@@ -415,28 +451,45 @@ export class RaceSession {
     if (online) this.netTick();
   }
 
+  /** Choques entre autos (hitbox e impulso en physics/collide.ts). */
   private carCollisions() {
-    const R = 1.15;
-    for (let i = 0; i < this.cars.length; i++) for (let j = i + 1; j < this.cars.length; j++) {
-      const a = this.cars[i].state, b = this.cars[j].state;
-      // dos círculos por auto (adelante y atrás)
-      for (const oa of [1.1, -1.1]) for (const ob of [1.1, -1.1]) {
-        const ax = a.x + Math.sin(a.heading) * oa, az = a.z + Math.cos(a.heading) * oa;
-        const bx = b.x + Math.sin(b.heading) * ob, bz = b.z + Math.cos(b.heading) * ob;
-        const dx = bx - ax, dz = bz - az;
-        const d = Math.hypot(dx, dz);
-        if (d >= 2 * R || d < 1e-4) continue;
-        const nx = dx / d, nz = dz / d, pen = 2 * R - d;
-        a.x -= nx * pen / 2; a.z -= nz * pen / 2; b.x += nx * pen / 2; b.z += nz * pen / 2;
-        const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
-        if (rv < 0) {
-          const jimp = -(1.3) * rv / 2;
-          a.vx -= jimp * nx; a.vz -= jimp * nz; b.vx += jimp * nx; b.vz += jimp * nz;
-          a.yawRate += (Math.random() - 0.5) * rv * 0.05; b.yawRate -= (Math.random() - 0.5) * rv * 0.05;
-          if (-rv > 3) { a.wallHit = Math.max(a.wallHit, -rv * 0.7); b.wallHit = Math.max(b.wallHit, -rv * 0.7); }
-        }
+    collideCars(this.cars.map(c => ({ s: c.state, p: c.params })));
+  }
+
+  /** En el tándem, el líder de la IA también es sólido (no se lo puede atravesar). */
+  private leaderCollision() {
+    const lp = this.leader!.pose();
+    const fake = { x: lp.x, z: lp.z, heading: lp.heading };
+    const s = this.me.state, P = this.me.params;
+    for (const [ax, az, ar] of hitCircles(s, P)) for (const [bx, bz, br] of hitCircles(fake, P)) {
+      const dx = ax - bx, dz = az - bz, d = Math.hypot(dx, dz);
+      const pen = ar + br - d;
+      if (pen <= 0 || d < 1e-4) continue;
+      const nx = dx / d, nz = dz / d; // del líder hacia vos
+      s.x += nx * pen; s.z += nz * pen;
+      const lvx = Math.sin(lp.heading) * lp.speed, lvz = Math.cos(lp.heading) * lp.speed;
+      const rv = (s.vx - lvx) * nx + (s.vz - lvz) * nz;
+      if (rv < 0) {
+        s.vx -= 1.3 * rv * nx; s.vz -= 1.3 * rv * nz;
+        if (-rv > 2) s.wallHit = Math.max(s.wallHit, -rv * 0.7);
       }
+      return;
     }
+  }
+
+  /** Distancia recorrida en la carrera (para el orden y el ritmo de la IA). */
+  private raceDist(c: SimCar) {
+    // en la grilla (vuelta -1, detrás de la línea) da un número negativo chico, como corresponde
+    return c.progress.lapsDone * this.track.length + this.track.ahead(0, c.state.hint);
+  }
+
+  /** Vuelve a poner un auto en la pista, mirando para adelante (IA trabada). */
+  private respawn(car: SimCar) {
+    const t = this.track, s = car.state;
+    const i = s.hint;
+    const p = t.point(i, t.lineOff[i] * 0.5);
+    Object.assign(s, createState(t, { ...p, heading: t.headingAt(i), i }));
+    car.prev = { x: s.x, y: s.y, z: s.z, heading: s.heading };
   }
 
   private updateProgress(car: SimCar) {
@@ -623,6 +676,12 @@ export class RaceSession {
       this.flash(tr('Esperando a los demás…'), 'info');
       return;
     }
+    // contra la IA: el orden de llegada queda fijo al cruzar la meta
+    if (!this.cfg.online && this.cfg.mode === 'race') {
+      this.standings = this.computeStandings();
+      const pos = this.standings.find(s => s.id === this.me.id)?.pos ?? 8;
+      this.bigText(pos === 1 ? tr('¡GANASTE!') : `${pos}º`);
+    }
     setTimeout(() => this.showResults(), 1200);
   }
 
@@ -632,7 +691,9 @@ export class RaceSession {
     const meters = this.track.length * Math.max(1, this.cfg.laps);
     const total = p.finished ? p.finishTime : this.time;
     let grade: Grade;
-    if (mode === 'timeattack' || mode === 'race') grade = timeGrade(total, this.refLap * this.cfg.laps + 4);
+    const myPos = this.standings?.find(s => s.id === this.me.id)?.pos;
+    if (mode === 'race' && myPos) grade = myPos === 1 ? 'S' : myPos === 2 ? 'A' : myPos === 3 ? 'B' : 'C'; // por puesto
+    else if (mode === 'timeattack' || mode === 'race') grade = timeGrade(total, this.refLap * this.cfg.laps + 4);
     else if (mode === 'tandem') grade = driftGrade(this.score.tandemPoints * 1.6, meters);
     else grade = driftGrade(this.score.total, meters);
     return {
@@ -824,7 +885,8 @@ export class RaceSession {
     const p = car.params;
     const pos = [[p.a, p.track / 2], [p.a, -p.track / 2], [-p.b, p.track / 2], [-p.b, -p.track / 2]];
     const base = this.cars.indexOf(car) * 4;
-    const budget = settings.quality === 'low' ? 0.5 : settings.quality === 'medium' ? 0.8 : 1;
+    // los rivales largan menos humo (con 8 autos juntos taparía todo)
+    const budget = (settings.quality === 'low' ? 0.5 : settings.quality === 'medium' ? 0.8 : 1) * (car === this.me ? 1 : 0.3);
     for (let k = 0; k < 4; k++) {
       const wh = s.wheels[k];
       const [px, py] = pos[k];
@@ -839,6 +901,17 @@ export class RaceSession {
       if (loose && k >= 2 && s.speed > 8) rate += Math.min(25, s.speed) * 0.6 * budget;
       const count = rate * dt + Math.random();
       for (let e = 0; e < Math.floor(count); e++) this.particles.emit(wx, y, wz, s.vx, s.vz, wh.surface, Math.max(0.35, strength));
+      // chispas del derrape tipo kart: el color muestra cuánto turbo cargaste
+      if (k >= 2 && s.driftDir !== 0) {
+        const lvl = driftLevel(s.driftCharge);
+        const n = lvl > 0 ? 3 : 1;
+        for (let e = 0; e < n; e++) this.particles.spark(wx, y, wz, s.vx, s.vz, SPARK_COLORS[lvl]);
+      }
+    }
+    // turbo: fuego por el escape
+    if (s.boostTime > 0) {
+      const ex = x - sinH * (p.b + 0.9), ez = z - cosH * (p.b + 0.9);
+      for (let e = 0; e < 4; e++) this.particles.spark(ex, y + 0.25, ez, -sinH * 8, -cosH * 8, e % 2 ? '#ffd34d' : '#ff6a2a');
     }
   }
 
@@ -1027,8 +1100,8 @@ export class RaceSession {
       h.tandem.innerHTML = `${tr('Distancia al líder')}: <b>${d.toFixed(1)} m</b> ${close ? '· ' + tr('¡Pegado!') : d > 40 ? '· ' + tr('¡Te quedás atrás!') : ''}<br><small>${tr('Tándem')}: ${Math.round(sc.tandemPoints).toLocaleString()}</small>`;
       h.tandem.classList.toggle('cerca', close);
     }
-    // online: tabla y posición
-    if (this.cfg.online) {
+    // online o contra la IA: tabla y posición
+    if (this.cfg.online || this.cfg.mode === 'race') {
       const st = this.computeStandings();
       const mine = st.find(s => s.id === this.me.id);
       if (this.cfg.mode === 'race' && mine) { h.posBox.style.display = ''; h.pos.textContent = `${mine.pos}/${st.length}`; }

@@ -2,7 +2,7 @@
 import { clickSound, el, esc, go, money, registerScreen, toast } from './dom.ts';
 import { RaceSession, MODE_NAMES, type RaceResult } from '../game/race.ts';
 import { currentCar, save, updateSave } from '../save.ts';
-import { CAREER_ORDER, careerEvents, freeReward, isUnlocked, passes, recordCareer, rewardFor } from '../game/career.ts';
+import { CAREER_ORDER, careerDifficulty, careerEvents, freeReward, isUnlocked, passes, recordCareer, rewardFor } from '../game/career.ts';
 import { trackDef } from '../data/index.ts';
 import { GRADE_COLORS } from '../game/scoring.ts';
 import { sfx } from '../audio/audio.ts';
@@ -17,6 +17,7 @@ registerScreen('race', (root, params) => {
   const careerLabel = p.career !== undefined ? `${t('Carrera')} · ${def.flag} ${def.country} · ${t(careerEvents(p.trackId)[p.career].name)}` : undefined;
   const session = new RaceSession(root, {
     trackId: p.trackId, reversed: p.reversed, mode: p.mode, laps: p.laps, car: currentCar(), name: save.name, careerLabel,
+    difficulty: p.career !== undefined ? careerDifficulty(p.trackId) : 0.5,
     onExit: (r: RaceResult | null, retry: boolean) => {
       if (r?.finished) reward(p, r);
       if (retry) go('race', params);
@@ -31,7 +32,7 @@ registerScreen('race', (root, params) => {
     if (p.career !== undefined) {
       const prev = save.career[p.trackId]?.[p.career];
       const gain = !prev || rewardFor(p.trackId, r.grade) > rewardFor(p.trackId, prev) ? rewardFor(p.trackId, r.grade) - (prev ? rewardFor(p.trackId, prev) : 0) : 0;
-      box.textContent = passes(r.grade) ? `${t('¡Evento aprobado!')} +${money(gain)}` : `${t('Necesitás nota B o mejor para aprobar.')} +${money(gain)}`;
+      box.textContent = passes(r.grade) ? `${t('¡Evento aprobado!')} +${money(gain)}` : `${t(p.mode === 'race' ? 'Tenés que llegar entre los 3 primeros para aprobar.' : 'Necesitás nota B o mejor para aprobar.')} +${money(gain)}`;
     } else if (p.mode !== 'free') box.textContent = `+${money(freeReward(r.grade))}`;
   }, 300);
   return () => { clearInterval(timer); session.dispose(); };
@@ -54,7 +55,7 @@ function reward(p: PlayParams, r: RaceResult) {
 registerScreen('career', root => {
   const s = el('div', 'pantalla', `
     <div class="barra-sup capa"><button class="volver" data-back>←</button><h2>${t('Modo carrera')}</h2><span class="dinero">${money(save.money)}</span></div>
-    <div class="contenido capa"><p class="suave" style="margin-bottom:1rem">${t('Aprobá 2 de los 3 eventos de un país (nota B o mejor) para desbloquear el siguiente. Cuanto mejor la nota, más dinero.')}</p><div class="escalera"></div></div>`);
+    <div class="contenido capa"><p class="suave" style="margin-bottom:1rem">${t('Aprobá 2 de los 3 eventos de un país para desbloquear el siguiente. En las carreras tenés que llegar entre los 3 primeros; cuanto mejor el puesto, más dinero.')}</p><div class="escalera"></div></div>`);
   root.appendChild(s);
   const grid = s.querySelector('.escalera')!;
   CAREER_ORDER.forEach((id, k) => {
