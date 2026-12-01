@@ -32,13 +32,13 @@
     }
   </style>
 </head>
-<body>
-  <a class="volver" href="../../">← Volver</a>
-  <h1>🧠 Memoria</h1>
-  <p class="marcador">Intentos: <b id="intentos">0</b> · Parejas: <b id="parejas">0</b>/8</p>
-  <div class="tablero" id="tablero"></div>
-  <p class="mensaje" id="mensaje"></p>
-  <button id="boton">Nueva partida</button>
+<body data-juego="memoria" data-raiz="../../">
+  <div id="zona-juego">
+    <p class="marcador">Intentos: <b id="intentos">0</b> · Parejas: <b id="parejas">0</b>/8</p>
+    <div class="tablero" id="tablero"></div>
+    <p class="mensaje" id="mensaje"></p>
+    <button id="boton">Nueva partida</button>
+  </div>
 
   <script>
     const SIMBOLOS = ['🍎', '🍌', '🍇', '🍒', '🍉', '🍋', '🥝', '🍑'];
@@ -108,5 +108,7 @@
     document.getElementById('boton').addEventListener('click', nuevaPartida);
     nuevaPartida();
   </script>
+  <script src="../../lista-juegos.js"></script>
+  <script src="../../portal.js"></script>
 </body>
 </html>

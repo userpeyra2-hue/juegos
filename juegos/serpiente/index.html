@@ -9,12 +9,14 @@
     canvas { background: #0d0f16; border: 2px solid #2c3045; border-radius: 8px; max-width: 100%; touch-action: none; }
   </style>
 </head>
-<body>
-  <a class="volver" href="../../">← Volver</a>
-  <h1>🐍 Serpiente</h1>
-  <p class="marcador">Puntos: <b id="puntos">0</b> · Récord: <b id="record">0</b></p>
-  <canvas id="lienzo" width="400" height="400"></canvas>
-  <button id="boton">Jugar</button>
+<!-- data-juego = id del juego en lista-juegos.js · data-raiz = ruta hasta la carpeta principal -->
+<body data-juego="serpiente" data-raiz="../../">
+  <!-- Todo lo que esté dentro de #zona-juego aparece en el recuadro del juego -->
+  <div id="zona-juego">
+    <p class="marcador">Puntos: <b id="puntos">0</b> · Récord: <b id="record">0</b></p>
+    <canvas id="lienzo" width="400" height="400"></canvas>
+    <button id="boton">Jugar</button>
+  </div>
 
   <script>
     const lienzo = document.getElementById('lienzo');
@@ -105,6 +107,7 @@
     }
 
     document.addEventListener('keydown', e => {
+      if (e.target.matches('input, textarea')) return; // no mover al escribir en el buscador
       const teclas = {
         ArrowUp: [0, -1], w: [0, -1], W: [0, -1],
         ArrowDown: [0, 1], s: [0, 1], S: [0, 1],
@@ -137,5 +140,7 @@
     ctx.textAlign = 'center';
     ctx.fillText('Pulsa "Jugar" para empezar', lienzo.width / 2, lienzo.height / 2);
   </script>
+  <script src="../../lista-juegos.js"></script>
+  <script src="../../portal.js"></script>
 </body>
 </html>
