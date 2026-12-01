@@ -180,10 +180,10 @@ export function step(s: PlayerState, world: World, input: TickInput): void {
       s.vy = Math.max(s.vy - params.gravity * DT, -params.maxFall);
       break;
     case 'ship': {
-      const acc = params.gravity * (s.mini ? 1.15 : 1);
-      s.vy += (input.held ? acc : -acc) * DT;
-      const lim = params.maxFall * (s.mini ? 0.9 : 1);
-      s.vy = Math.max(-lim, Math.min(lim, s.vy));
+      const k2 = s.mini ? 1.15 : 1;
+      s.vy += (input.held ? params.jump : -params.gravity) * k2 * DT;
+      const up = 11.5 * (s.mini ? 0.9 : 1), down = params.maxFall * (s.mini ? 0.9 : 1);
+      s.vy = Math.max(-down, Math.min(up, s.vy));
       break;
     }
     case 'ufo':
@@ -329,7 +329,7 @@ function updateRotation(s: PlayerState, vx: number) {
     case 'ship':
     case 'ufo': {
       const ang = (-Math.atan2(s.vy * g, vx) * 180) / Math.PI;
-      s.rot = s.mode === 'ship' ? ang * 0.8 : ang * 0.25;
+      s.rot = s.mode === 'ship' ? ang : ang * 0.25;
       break;
     }
     case 'ball':

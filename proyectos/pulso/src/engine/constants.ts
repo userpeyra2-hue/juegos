@@ -45,7 +45,9 @@ export interface ModeParams {
  */
 export const MODE_PARAMS: Record<Mode, ModeParams> = {
   cube: { gravity: 95, jump: 20, maxFall: 26, size: [1, 1], usesCorridor: false, canTouchCeiling: false },
-  ship: { gravity: 70, jump: 0, maxFall: 11, size: [1, 0.7], usesCorridor: true, canTouchCeiling: true },
+  // Nave: gravity = aceleración al soltar (cae), jump = aceleración al mantener (sube).
+  // Respuesta rápida: pasa de caer a subir en ~0.2 s.
+  ship: { gravity: 105, jump: 115, maxFall: 13, size: [1, 0.7], usesCorridor: true, canTouchCeiling: true },
   ball: { gravity: 85, jump: 0, maxFall: 22, size: [1, 1], usesCorridor: true, canTouchCeiling: true },
   ufo: { gravity: 70, jump: 13.5, maxFall: 16, size: [1, 0.8], usesCorridor: true, canTouchCeiling: true },
   wave: { gravity: 0, jump: 0, maxFall: 0, size: [0.5, 0.5], usesCorridor: true, canTouchCeiling: true },
