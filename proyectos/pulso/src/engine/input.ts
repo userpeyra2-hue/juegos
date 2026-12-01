@@ -25,7 +25,7 @@ export class Input {
   }
 
   private isJumpKey(code: string) {
-    return (settings.keySpace && code === 'Space') || (settings.keyUp && code === 'ArrowUp') || (settings.keyW && code === 'KeyW');
+    return !!code && settings.keys.jump.includes(code);
   }
 
   private down = (e: KeyboardEvent) => {

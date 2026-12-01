@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Serpiente</title>
-  <link rel="stylesheet" href="../../estilos.css?v=4">
+  <link rel="stylesheet" href="../../estilos.css?v=5">
+  <script src="../../idioma.js?v=5"></script>
   <style>
     canvas { background: #0d0f16; border: 2px solid #2c3045; border-radius: 8px; max-width: 100%; touch-action: none; }
   </style>
@@ -13,9 +14,9 @@
 <body data-juego="serpiente" data-raiz="../../">
   <!-- Todo lo que esté dentro de #zona-juego aparece en el recuadro del juego -->
   <div id="zona-juego">
-    <p class="marcador">Puntos: <b id="puntos">0</b> · Récord: <b id="record">0</b></p>
+    <p class="marcador"><span data-t="Puntos">Puntos</span>: <b id="puntos">0</b> · <span data-t="Récord">Récord</span>: <b id="record">0</b></p>
     <canvas id="lienzo" width="400" height="400"></canvas>
-    <button id="boton">Jugar</button>
+    <button id="boton" data-t="Jugar">Jugar</button>
   </div>
 
   <script>
@@ -40,7 +41,7 @@
       ponerManzana();
       clearInterval(intervalo);
       intervalo = setInterval(paso, 110);
-      boton.textContent = 'Reiniciar';
+      boton.textContent = t('Reiniciar');
     }
 
     function ponerManzana() {
@@ -94,10 +95,10 @@
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 32px system-ui';
       ctx.textAlign = 'center';
-      ctx.fillText('¡Fin del juego!', lienzo.width / 2, lienzo.height / 2);
+      ctx.fillText(t('¡Fin del juego!'), lienzo.width / 2, lienzo.height / 2);
       ctx.font = '18px system-ui';
-      ctx.fillText('Puntos: ' + puntos, lienzo.width / 2, lienzo.height / 2 + 34);
-      boton.textContent = 'Jugar otra vez';
+      ctx.fillText(t('Puntos') + ': ' + puntos, lienzo.width / 2, lienzo.height / 2 + 34);
+      boton.textContent = t('Jugar otra vez');
     }
 
     function cambiarDireccion(x, y) {
@@ -138,9 +139,9 @@
     ctx.fillStyle = '#9aa0b4';
     ctx.font = '20px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText('Pulsa "Jugar" para empezar', lienzo.width / 2, lienzo.height / 2);
+    ctx.fillText(t('Pulsa "Jugar" para empezar'), lienzo.width / 2, lienzo.height / 2);
   </script>
-  <script src="../../lista-juegos.js?v=4"></script>
-  <script src="../../portal.js?v=4"></script>
+  <script src="../../lista-juegos.js?v=5"></script>
+  <script src="../../portal.js?v=5"></script>
 </body>
 </html>

@@ -8,6 +8,9 @@
   const inicio = raiz || './';
   const idJuego = document.body.dataset.juego;
   const juegoActual = JUEGOS.find(j => j.id === idJuego);
+  const titulo = (j) => t(j.titulo);
+  const cat = (c) => t(c);
+  const portada = (j) => j['portada_' + IDIOMA] || j.portada;
 
   // ---------- Datos guardados en el navegador ----------
   const leer = (clave) => { try { return JSON.parse(localStorage.getItem(clave)) || []; } catch { return []; } };
@@ -29,15 +32,15 @@
   // ---------- Utilidades ----------
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const enlace = (j) => `${raiz}juegos/${j.id}/`;
-  const imagen = (j) => j.portada
-    ? `<img src="${raiz}${esc(j.portada)}" alt="${esc(j.titulo)}" loading="lazy">`
-    : `<span class="sin-portada">${esc(j.titulo)}</span>`;
+  const imagen = (j) => portada(j)
+    ? `<img src="${raiz}${esc(portada(j))}" alt="${esc(titulo(j))}" loading="lazy">`
+    : `<span class="sin-portada">${esc(titulo(j))}</span>`;
   const tarjeta = (j) => `
     <div class="ranura">
       <a class="tarjeta" href="${enlace(j)}" style="--brillo:${esc(j.color || '#80b9ff')}">
-        <div class="portada">${imagen(j)}<span class="jugar">▶ JUGAR</span></div>
+        <div class="portada">${imagen(j)}<span class="jugar">${t('▶ JUGAR')}</span></div>
       </a>
-      <button class="fav ${favoritos.includes(j.id) ? 'activo' : ''}" data-fav="${j.id}" aria-label="Favorito">${favoritos.includes(j.id) ? '♥' : '♡'}</button>
+      <button class="fav ${favoritos.includes(j.id) ? 'activo' : ''}" data-fav="${j.id}" aria-label="${t('Favorito')}">${favoritos.includes(j.id) ? '♥' : '♡'}</button>
     </div>`;
 
   // ---------- Estado (desde la dirección de la página) ----------
@@ -56,33 +59,34 @@
   // ---------- Cabecera ----------
   const cabecera = `
     <header class="cabecera">
-      <a class="logo" href="${inicio}"><span class="logo-icono">🎮</span><b>Mis<span>Juegos</span></b></a>
+      <a class="logo" href="${inicio}"><span class="logo-icono">🎮</span><b>${IDIOMA === 'es' ? 'Mis<span>Juegos</span>' : 'My<span>Games</span>'}</b></a>
       <form class="buscador" action="${inicio}" method="get" role="search">
-        <input type="search" name="q" placeholder="Buscar juegos…" autocomplete="off" value="${esc(estado.q)}">
-        <button type="submit" aria-label="Buscar">🔍</button>
+        <input type="search" name="q" placeholder="${t('Buscar juegos…')}" autocomplete="off" value="${esc(estado.q)}">
+        <button type="submit" aria-label="${t('Buscar')}">🔍</button>
       </form>
       <nav class="orden">
-        <a data-orden="recientes" href="${urlCon({ orden: 'recientes' })}">Recientes</a>
+        <a data-orden="recientes" href="${urlCon({ orden: 'recientes' })}">${t('Recientes')}</a>
         <a data-orden="az" href="${urlCon({ orden: 'az' })}">A–Z</a>
         <a data-orden="favoritos" href="${urlCon({ orden: 'favoritos' })}">♥</a>
       </nav>
+      <label class="idioma" title="${t('Idioma')}">🌐<select aria-label="${t('Idioma')}">${Object.keys(IDIOMAS).map(l => `<option value="${l}" ${l === IDIOMA ? 'selected' : ''}>${l.toUpperCase()} · ${IDIOMAS[l]}</option>`).join('')}</select></label>
     </header>`;
 
   // ---------- Barra lateral ----------
   const conteo = {};
   JUEGOS.forEach(j => { conteo[j.categoria] = (conteo[j.categoria] || 0) + 1; });
   const categoriasHTML = `
-    <a data-cat="" href="${urlCon({ cat: '' })}">Todos <span>${JUEGOS.length}</span></a>
-    ${Object.keys(conteo).sort().map(c => `<a data-cat="${esc(c)}" href="${urlCon({ cat: c })}">${esc(c)} <span>${conteo[c]}</span></a>`).join('')}`;
+    <a data-cat="" href="${urlCon({ cat: '' })}">${t('Todos')} <span>${JUEGOS.length}</span></a>
+    ${Object.keys(conteo).sort().map(c => `<a data-cat="${esc(c)}" href="${urlCon({ cat: c })}">${esc(cat(c))} <span>${conteo[c]}</span></a>`).join('')}`;
   const ultimos = recientes.map(id => JUEGOS.find(j => j.id === id)).filter(Boolean);
   const ultimosHTML = ultimos.length
-    ? `<div class="ultimos">${ultimos.map(j => `<a href="${enlace(j)}" title="${esc(j.titulo)}">${imagen(j)}</a>`).join('')}</div>`
-    : '<p class="vacio">Aquí verás los juegos que abras.</p>';
+    ? `<div class="ultimos">${ultimos.map(j => `<a href="${enlace(j)}" title="${esc(titulo(j))}">${imagen(j)}</a>`).join('')}</div>`
+    : `<p class="vacio">${t('Aquí verás los juegos que abras.')}</p>`;
 
   const lateral = `
     <aside class="lateral">
-      <section class="bloque-ultimos"><h4>Últimos jugados</h4>${ultimosHTML}</section>
-      <section><h4>Categorías</h4><nav class="categorias">${categoriasHTML}</nav></section>
+      <section class="bloque-ultimos"><h4>${t('Últimos jugados')}</h4>${ultimosHTML}</section>
+      <section><h4>${t('Categorías')}</h4><nav class="categorias">${categoriasHTML}</nav></section>
     </aside>`;
 
   // ---------- Montar la página ----------
@@ -111,6 +115,8 @@
     if (!juegoActual && estado.orden === 'favoritos') pintarRejilla();
   });
 
+  document.querySelector('.idioma select').addEventListener('change', (e) => setIdioma(e.target.value));
+
   let pintarRejilla = () => {};
   if (juegoActual) montarJuego(); else montarPortada();
   marcarActivos();
@@ -125,13 +131,13 @@
       const q = estado.q.trim().toLowerCase();
       let lista = JUEGOS.filter(j =>
         (!estado.cat || j.categoria === estado.cat) &&
-        (!q || `${j.titulo} ${j.categoria}`.toLowerCase().includes(q)));
+        (!q || `${j.titulo} ${j.categoria} ${titulo(j)} ${cat(j.categoria)}`.toLowerCase().includes(q)));
       if (estado.orden === 'favoritos') lista = lista.filter(j => favoritos.includes(j.id));
-      if (estado.orden === 'az') lista.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+      if (estado.orden === 'az') lista.sort((a, b) => titulo(a).localeCompare(titulo(b), IDIOMA));
       else lista.sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
 
       rejilla.innerHTML = lista.length ? lista.map(tarjeta).join('')
-        : `<p class="sin-resultados">${estado.orden === 'favoritos' ? 'Pulsa ♡ en un juego para guardarlo aquí.' : 'No se encontraron juegos.'}</p>`;
+        : `<p class="sin-resultados">${estado.orden === 'favoritos' ? t('Pulsa ♡ en un juego para guardarlo aquí.') : t('No se encontraron juegos.')}</p>`;
     };
 
     // Cambiar orden o categoría sin recargar la página
@@ -159,24 +165,24 @@
   // ---------- Página de un juego ----------
   function montarJuego() {
     const j = juegoActual;
-    document.title = `${j.titulo} · Mis Juegos`;
+    document.title = `${titulo(j)} · ${t('Mis Juegos')}`;
     const activo = favoritos.includes(j.id);
     const otros = JUEGOS.filter(o => o.id !== j.id);
 
     principal.innerHTML = `
       <div class="barra-juego" style="--brillo:${esc(j.color || '#80b9ff')}">
-        <a class="atras" href="${inicio}" aria-label="Volver">←</a>
-        ${j.portada ? `<img class="mini-portada" src="${raiz}${esc(j.portada)}" alt="">` : ''}
-        <h1>${esc(j.titulo)}</h1>
-        <span class="etiqueta">${esc(j.categoria)}</span>
+        <a class="atras" href="${inicio}" aria-label="${t('Volver')}">←</a>
+        ${portada(j) ? `<img class="mini-portada" src="${raiz}${esc(portada(j))}" alt="">` : ''}
+        <h1>${esc(titulo(j))}</h1>
+        <span class="etiqueta">${esc(cat(j.categoria))}</span>
         <div class="acciones">
-          <button class="icono fav-barra ${activo ? 'activo' : ''}" data-fav="${j.id}" aria-label="Favorito">${activo ? '♥' : '♡'}</button>
-          <button class="icono" id="pantalla-completa" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
+          <button class="icono fav-barra ${activo ? 'activo' : ''}" data-fav="${j.id}" aria-label="${t('Favorito')}">${activo ? '♥' : '♡'}</button>
+          <button class="icono" id="pantalla-completa" aria-label="${t('Pantalla completa')}" title="${t('Pantalla completa')}">⛶</button>
         </div>
       </div>
       <section class="zona-juego" id="hueco-juego"
-        style="--fondo-juego:url('${raiz}${esc(j.portada || '')}'); --brillo:${esc(j.color || '#80b9ff')}"></section>
-      ${otros.length ? `<h4 class="titulo-otros">Más juegos</h4><div class="rejilla rejilla-otros">${otros.map(tarjeta).join('')}</div>` : ''}`;
+        style="--fondo-juego:url('${raiz}${esc(portada(j) || '')}'); --brillo:${esc(j.color || '#80b9ff')}"></section>
+      ${otros.length ? `<h4 class="titulo-otros">${t('Más juegos')}</h4><div class="rejilla rejilla-otros">${otros.map(tarjeta).join('')}</div>` : ''}`;
 
     const hueco = document.getElementById('hueco-juego');
     if (zonaJuego) {

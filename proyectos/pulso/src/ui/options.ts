@@ -1,5 +1,6 @@
 import { animatedBackground, clickSound, el, esc, go, registerScreen, toast } from './dom.ts';
-import { profile, saveProfile, saveSettings, settings, type Settings } from '../storage.ts';
+import { DEFAULT_KEYS, profile, saveProfile, saveSettings, settings, type KeyBinds, type Settings } from '../storage.ts';
+import { keyLabel, lang, LANGS, setLang, t, type Lang } from '../i18n.ts';
 import { music } from '../audio/music.ts';
 import { drawIcon, ICON_COUNT, ICON_NAMES } from '../game/icons.ts';
 import { MODE_LABEL } from '../game/objects.ts';
@@ -19,11 +20,14 @@ registerScreen('options', root => {
         <div class="opcion"><span>Mostrar hitboxes</span><input type="checkbox" data-k="showHitboxes"></div>
         <div class="opcion"><span>Mostrar FPS</span><input type="checkbox" data-k="showFps"></div>
       </div>
-      <div class="tarjeta"><h3>Teclas para saltar</h3>
-        <div class="opcion"><span>Espacio</span><input type="checkbox" data-k="keySpace"></div>
-        <div class="opcion"><span>Clic / toque</span><input type="checkbox" data-k="keyClick"></div>
-        <div class="opcion"><span>Flecha arriba</span><input type="checkbox" data-k="keyUp"></div>
-        <div class="opcion"><span>W</span><input type="checkbox" data-k="keyW"></div>
+      <div class="tarjeta"><h3>Idioma</h3>
+        <div class="opcion"><span translate="no">🌐 ${lang === 'es' ? 'Idioma / Language' : 'Language / Idioma'}</span><select class="idioma" translate="no">${(Object.keys(LANGS) as Lang[]).map(l => `<option value="${l}" ${l === lang ? 'selected' : ''}>${LANGS[l]}</option>`).join('')}</select></div>
+      </div>
+      <div class="tarjeta controles"><h3>Controles</h3>
+        <p class="nota">Haz clic en un botón y pulsa la tecla nueva. Supr la quita, Esc cancela.</p>
+        <div class="lista-teclas"></div>
+        <div class="opcion"><span>Clic / toque para saltar</span><input type="checkbox" data-k="keyClick"></div>
+        <button class="btn btn-sec restablecer">Restablecer controles</button>
       </div>
       <div class="tarjeta"><h3>Online</h3>
         <div class="opcion"><span>Nombre de jugador</span><input type="text" maxlength="16" class="nombre" value="${esc(profile.name)}"></div>
@@ -41,21 +45,96 @@ registerScreen('options', root => {
       saveSettings({ [k]: v } as Partial<Settings>);
       music.setVolumes(settings.musicVolume, settings.sfxVolume);
       offVal.textContent = settings.audioOffsetMs + ' ms';
-      if (k === 'keySpace' || k === 'keyClick' || k === 'keyUp' || k === 'keyW') {
-        if (!settings.keySpace && !settings.keyClick && !settings.keyUp && !settings.keyW) {
-          saveSettings({ keySpace: true });
-          (s.querySelector('[data-k="keySpace"]') as HTMLInputElement).checked = true;
-          toast('Tiene que quedar al menos una tecla para saltar.');
-        }
+      if (k === 'keyClick' && !settings.keyClick && !settings.keys.jump.some(Boolean)) {
+        saveSettings({ keyClick: true });
+        inp.checked = true;
+        toast(t('Tiene que quedar al menos una forma de saltar.'));
       }
     });
   });
   offVal.textContent = settings.audioOffsetMs + ' ms';
+
+  // ----- Idioma -----
+  const sel = s.querySelector('.idioma') as HTMLSelectElement;
+  sel.addEventListener('change', () => setLang(sel.value as Lang));
+
+  // ----- Controles -----
+  const lista = s.querySelector('.lista-teclas') as HTMLElement;
+  let capturing: Slot | null = null;
+  const renderKeys = () => {
+    lista.innerHTML = SLOTS.map((sl, i) => {
+      const code = getSlot(sl);
+      const wait = capturing && sameSlot(capturing, sl);
+      return `<div class="opcion"><span>${sl.label}</span><button class="tecla ${wait ? 'esperando' : ''} ${code ? '' : 'vacia'}" data-slot="${i}" translate="no">${wait ? t('Pulsa una tecla…') : esc(keyLabel(code))}</button></div>`;
+    }).join('');
+  };
+  lista.addEventListener('click', e => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-slot]');
+    if (!b) return;
+    clickSound();
+    const sl = SLOTS[Number(b.dataset.slot)];
+    capturing = capturing && sameSlot(capturing, sl) ? null : sl;
+    renderKeys();
+  });
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (!capturing) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const sl = capturing;
+    capturing = null;
+    if (e.code === 'Escape') { renderKeys(); return; }
+    const code = e.code === 'Delete' || e.code === 'Backspace' ? '' : e.code;
+    const keys: KeyBinds = { ...settings.keys, jump: [...settings.keys.jump] };
+    let moved = false;
+    if (code) {
+      // Si la tecla ya estaba en otra acción, se quita de allí.
+      for (const other of SLOTS) {
+        if (sameSlot(other, sl) || getSlot(other, keys) !== code) continue;
+        setSlot(other, '', keys);
+        moved = true;
+      }
+    }
+    setSlot(sl, code, keys);
+    if (!keys.jump.some(Boolean) && !settings.keyClick) {
+      toast(t('Tiene que quedar al menos una forma de saltar.'));
+      renderKeys();
+      return;
+    }
+    saveSettings({ keys });
+    if (moved) toast(t('Esa tecla ya se usaba para otra acción; se cambió.'));
+    renderKeys();
+  };
+  window.addEventListener('keydown', onKeyDown, true);
+  s.querySelector('.restablecer')!.addEventListener('click', () => {
+    clickSound();
+    capturing = null;
+    saveSettings({ keys: { ...DEFAULT_KEYS, jump: [...DEFAULT_KEYS.jump] }, keyClick: true });
+    (s.querySelector('[data-k="keyClick"]') as HTMLInputElement).checked = true;
+    renderKeys();
+  });
+  renderKeys();
   const nombre = s.querySelector('.nombre') as HTMLInputElement;
   nombre.addEventListener('change', () => saveProfile({ name: nombre.value.trim().slice(0, 16) || profile.name }));
   s.querySelector('[data-a="volver"]')!.addEventListener('click', () => { clickSound(); go('menu'); });
-  return stop;
+  return () => { stop(); window.removeEventListener('keydown', onKeyDown, true); };
 });
+
+type Slot = { label: string; key: 'jump'; i: number } | { label: string; key: Exclude<keyof KeyBinds, 'jump'> };
+const SLOTS: Slot[] = [
+  { label: t('Saltar'), key: 'jump', i: 0 },
+  { label: t('Saltar (2)'), key: 'jump', i: 1 },
+  { label: t('Saltar (3)'), key: 'jump', i: 2 },
+  { label: t('Pausa'), key: 'pause' },
+  { label: t('Poner checkpoint'), key: 'checkpoint' },
+  { label: t('Borrar checkpoint'), key: 'removeCheckpoint' },
+  { label: t('Reiniciar (en pausa)'), key: 'restart' },
+];
+const sameSlot = (a: Slot, b: Slot) => a.key === b.key && (a.key !== 'jump' || a.i === (b as { i: number }).i);
+const getSlot = (sl: Slot, keys: KeyBinds = settings.keys) => (sl.key === 'jump' ? keys.jump[sl.i] : keys[sl.key]) ?? '';
+function setSlot(sl: Slot, code: string, keys: KeyBinds) {
+  if (sl.key === 'jump') keys.jump[sl.i] = code;
+  else keys[sl.key] = code;
+}
 
 const PALETTE = ['#5dff8a', '#4dc3ff', '#ff6bd6', '#ffe14d', '#ff9a3d', '#ff4d6d', '#a87bff', '#ffffff',
   '#00ffd5', '#3d6bff', '#ff2fa0', '#c8ff3d', '#ff6b3d', '#8b0000', '#1a1a1a', '#7a8aa8'];

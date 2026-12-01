@@ -1,5 +1,14 @@
 import { animatedBackground, clickSound, el, go, registerScreen } from './dom.ts';
 import { music } from '../audio/music.ts';
+import { settings } from '../storage.ts';
+import { keyLabel, t } from '../i18n.ts';
+
+function footer() {
+  const jump = settings.keys.jump.filter(Boolean).map(keyLabel);
+  if (settings.keyClick) jump.push(t('clic'));
+  const pause = ['Esc', ...(settings.keys.pause && settings.keys.pause !== 'Escape' ? [keyLabel(settings.keys.pause)] : [])];
+  return `${jump.join(' / ')} ${t('para saltar')} · ${pause.join(' / ')} ${t('para pausar')}`;
+}
 
 registerScreen('menu', root => {
   const s = el('div', 'pantalla menu', `
@@ -11,7 +20,7 @@ registerScreen('menu', root => {
       <button class="btn btn-sec" data-go="customize">◆ Íconos</button>
       <button class="btn btn-sec" data-go="options">⚙ Opciones</button>
     </div>
-    <p class="menu-pie">Espacio, clic o ↑ para saltar · Esc para pausar</p>`);
+    <p class="menu-pie" translate="no">${footer()}</p>`);
   root.appendChild(s);
   const stop = animatedBackground(s);
   s.addEventListener('click', e => {

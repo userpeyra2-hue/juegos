@@ -60,6 +60,17 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .orden a.activo { background: var(--acento); color: #fff; }
 .orden a[data-orden="favoritos"].activo { background: var(--rojo); }
 
+.idioma {
+  display: inline-flex; align-items: center; gap: .35rem; padding: 0 .3rem 0 .6rem;
+  border: 1px solid var(--borde); border-radius: 7px; cursor: pointer; font-size: 1rem;
+}
+.idioma:hover { border-color: var(--acento); }
+.idioma select {
+  background: transparent; color: var(--texto); border: 0; font: inherit; font-size: .85rem;
+  font-weight: 600; padding: .5rem .2rem; cursor: pointer; outline: none;
+}
+.idioma option { background: var(--panel-2); color: var(--texto); }
+
 /* ---------- Estructura ---------- */
 .contenedor { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 1.8rem; max-width: 1500px; margin: 0 auto; padding: 1.4rem; }
 

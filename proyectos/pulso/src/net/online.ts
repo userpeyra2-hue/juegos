@@ -8,6 +8,7 @@ import { listMyLevels, profile, saveProfile } from '../storage.ts';
 import { GameSession } from '../game/session.ts';
 import { drawIcon } from '../game/icons.ts';
 import { music } from '../audio/music.ts';
+import { lang } from '../i18n.ts';
 function levelChoices() {
   const mine = listMyLevels().filter(l => l.data.meta.verified);
   return `
@@ -75,7 +76,7 @@ registerScreen('online', (root, params) => {
       </div>
       <div class="tarjeta">
         <h3>Crear una sala</h3>
-        <div class="campo"><label>Nombre de la sala</label><input data-s="name" maxlength="40" value="Sala de ${esc(profile.name)}"></div>
+        <div class="campo"><label>Nombre de la sala</label><input data-s="name" maxlength="40" value="${esc(lang === 'es' ? 'Sala de ' + profile.name : profile.name + "'s room")}"></div>
         <div class="campo"><label>Nivel</label><select class="nivel">${levelChoices()}</select></div>
         <details><summary style="cursor:pointer;color:var(--suave);margin:.4rem 0 .6rem">Opciones de la sala</summary>
           ${settingsForm({ ...DEFAULT_ROOM }, true)}
@@ -170,12 +171,12 @@ registerScreen('room', (root, params) => {
   let countdownTimer = 0;
 
   const renderChat = () => {
-    const html = msgs.slice(-80).map(m => m.sys ? `<div class="sis">${esc(m.text)}</div>` : `<div><b>${esc(m.from)}:</b> ${esc(m.text)}</div>`).join('');
+    const html = msgs.slice(-80).map(m => m.sys ? `<div class="sis">${esc(m.text)}</div>` : `<div><b translate="no">${esc(m.from)}:</b> <span translate="no">${esc(m.text)}</span></div>`).join('');
     const box = s.querySelector('.chat-msgs') as HTMLElement;
     box.innerHTML = html;
     box.scrollTop = box.scrollHeight;
     const gc = gameHolder?.querySelector('.game-chat');
-    if (gc) gc.innerHTML = msgs.slice(-5).map(m => m.sys ? `<div class="sis">${esc(m.text)}</div>` : `<div><b>${esc(m.from)}:</b> ${esc(m.text)}</div>`).join('');
+    if (gc) gc.innerHTML = msgs.slice(-5).map(m => m.sys ? `<div class="sis">${esc(m.text)}</div>` : `<div><b translate="no">${esc(m.from)}:</b> <span translate="no">${esc(m.text)}</span></div>`).join('');
   };
 
   const renderLobby = () => {
@@ -184,7 +185,7 @@ registerScreen('room', (root, params) => {
     const winner = room.winner ? `<p style="color:var(--amarillo);font-weight:800;margin:.6rem 0">🏆 Ganó ${esc(room.winner.name)}: ${esc(room.winner.reason)}</p>` : '';
     (s.querySelector('.nivel-sala') as HTMLElement).innerHTML = `
       <h3>Nivel</h3>
-      ${lv ? `<b style="font-size:1.4rem">${esc(lv.meta.name)}</b><p style="color:var(--suave)">por ${esc(lv.meta.author)} ${room.level?.official ? '· oficial' : '· verificado por SHA-256'}</p>` : '<p>Cargando nivel…</p>'}
+      ${lv ? `<b style="font-size:1.4rem" translate="no">${esc(lv.meta.name)}</b><p style="color:var(--suave)">por ${esc(lv.meta.author)} ${room.level?.official ? '· oficial' : '· verificado por SHA-256'}</p>` : '<p>Cargando nivel…</p>'}
       ${winner}
       ${room.isHost ? `<div class="fila-botones" style="justify-content:flex-start">
         <select class="elegir-nivel">${levelChoices()}</select>
@@ -202,7 +203,7 @@ registerScreen('room', (root, params) => {
     const box = s.querySelector('.jugadores') as HTMLElement;
     box.innerHTML = '';
     for (const p of room.players.values()) {
-      const row = el('div', 'jugador', `<span class="nombre">${esc(p.name)} ${p.host ? '👑' : ''}</span>
+      const row = el('div', 'jugador', `<span class="nombre" translate="no">${esc(p.name)} ${p.host ? '👑' : ''}</span>
         <span class="ping">${room.status === 'playing' ? `${p.done ? '🏁' : p.best + '%'} · ` : ''}${p.host ? 'host' : p.ping + ' ms'}</span>
         ${room.isHost && !p.host ? `<button class="btn btn-sec btn-chico" data-a="echar" data-id="${p.id}" title="Echar">✕</button>` : ''}`);
       const c = el('canvas');

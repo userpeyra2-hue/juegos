@@ -48,7 +48,7 @@ registerScreen('levels', (root, params) => {
         <button class="flecha" data-a="prev">‹</button>
         <div class="tarjeta-nivel" style="--color:${m.colors.ground}">
           <div class="num">NIVEL ${num} / ${OFFICIAL.length}</div>
-          <h3>${esc(m.name)}</h3>
+          <h3 translate="no">${esc(m.name)}</h3>
           <span class="dificultad" style="color:${d.color}"><span class="cara" style="background:${d.color}">${d.face}</span>${d.label}</span>
           <p class="desc">${esc(m.description ?? '')}</p>
           <div class="monedas">${Array.from({ length: coinCount }, (_, i) => `<span class="moneda ${rec.coins & (1 << i) ? 'tiene' : ''}"></span>`).join('')}</div>
@@ -80,7 +80,7 @@ registerScreen('levels', (root, params) => {
         ${mine.map(l => {
           const rec = getRecord(l.key);
           return `<div class="fila-nivel">
-            <div class="info"><b>${esc(l.data.meta.name)}
+            <div class="info"><b translate="no">${esc(l.data.meta.name)}
               <span class="chip ${l.data.meta.verified ? '' : 'no'}">${l.data.meta.verified ? 'VERIFICADO' : 'SIN VERIFICAR'}</span></b>
               <small>por ${esc(l.data.meta.author)} · ${l.data.objects.length} objetos · récord ${rec.best}%</small></div>
             <button class="btn btn-chico" data-a="jugar-mio" data-k="${l.key}">▶</button>

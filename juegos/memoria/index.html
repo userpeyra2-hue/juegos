@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Memoria</title>
-  <link rel="stylesheet" href="../../estilos.css?v=4">
+  <link rel="stylesheet" href="../../estilos.css?v=5">
+  <script src="../../idioma.js?v=5"></script>
   <style>
     .tablero {
       display: grid;
@@ -34,10 +35,10 @@
 </head>
 <body data-juego="memoria" data-raiz="../../">
   <div id="zona-juego">
-    <p class="marcador">Intentos: <b id="intentos">0</b> · Parejas: <b id="parejas">0</b>/8</p>
+    <p class="marcador"><span data-t="Intentos">Intentos</span>: <b id="intentos">0</b> · <span data-t="Parejas">Parejas</span>: <b id="parejas">0</b>/8</p>
     <div class="tablero" id="tablero"></div>
     <p class="mensaje" id="mensaje"></p>
-    <button id="boton">Nueva partida</button>
+    <button id="boton" data-t="Nueva partida">Nueva partida</button>
   </div>
 
   <script>
@@ -92,7 +93,7 @@
         parejas++;
         txtParejas.textContent = parejas;
         if (parejas === SIMBOLOS.length) {
-          mensaje.textContent = `🎉 ¡Ganaste en ${intentos} intentos!`;
+          mensaje.textContent = t('🎉 ¡Ganaste en {n} intentos!', { n: intentos });
         }
       } else {
         bloqueado = true;
@@ -108,7 +109,7 @@
     document.getElementById('boton').addEventListener('click', nuevaPartida);
     nuevaPartida();
   </script>
-  <script src="../../lista-juegos.js?v=4"></script>
-  <script src="../../portal.js?v=4"></script>
+  <script src="../../lista-juegos.js?v=5"></script>
+  <script src="../../portal.js?v=5"></script>
 </body>
 </html>

@@ -141,6 +141,15 @@ kbd { background: #0b1120; border: 1px solid var(--borde); border-radius: 4px; p
 .opcion input[type=range] { width: min(260px, 45vw); accent-color: var(--verde); padding: 0; }
 .opcion input[type=checkbox] { width: 1.3rem; height: 1.3rem; accent-color: var(--verde); }
 .opcion small { display: block; color: var(--suave); font-size: .8rem; }
+.controles .nota { color: var(--suave); font-size: .85rem; margin-bottom: .5rem; }
+.controles .restablecer { margin-top: .8rem; }
+.tecla { min-width: 9rem; padding: .45rem .9rem; border-radius: 10px; border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.06); color: #fff; font: inherit; font-weight: 800; cursor: pointer; transition: .15s; }
+.tecla:hover { border-color: var(--verde); }
+.tecla.vacia { color: var(--suave); font-weight: 400; }
+.tecla.esperando { border-color: var(--amarillo); color: var(--amarillo); box-shadow: 0 0 14px rgba(255,225,77,.35); animation: parpadeo 1s infinite; }
+@keyframes parpadeo { 50% { opacity: .55; } }
+select.idioma { padding: .4rem .7rem; border-radius: 10px; background: #101425; color: #fff; border: 1px solid rgba(255,255,255,.18); font: inherit; }
 .vista-icono { display: flex; justify-content: center; padding: 1rem; }
 .vista-icono canvas { width: 140px; height: 140px; }
 .modos { display: flex; gap: .4rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1rem; }

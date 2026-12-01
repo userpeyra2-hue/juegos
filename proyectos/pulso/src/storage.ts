@@ -22,16 +22,36 @@ export interface Settings {
   audioOffsetMs: number;
   showHitboxes: boolean;
   showFps: boolean;
-  keySpace: boolean;
   keyClick: boolean;
-  keyUp: boolean;
-  keyW: boolean;
+  keys: KeyBinds;
 }
+/** Teclas configurables (KeyboardEvent.code; '' = sin asignar). */
+export interface KeyBinds {
+  jump: string[]; // hasta 3
+  pause: string;
+  checkpoint: string;
+  removeCheckpoint: string;
+  restart: string;
+}
+export const DEFAULT_KEYS: KeyBinds = {
+  jump: ['Space', 'ArrowUp', 'KeyW'], pause: 'KeyP', checkpoint: 'KeyZ', removeCheckpoint: 'KeyX', restart: 'KeyR',
+};
 const DEFAULT_SETTINGS: Settings = {
   musicVolume: 0.7, sfxVolume: 0.8, audioOffsetMs: 0, showHitboxes: false, showFps: false,
-  keySpace: true, keyClick: true, keyUp: true, keyW: true,
+  keyClick: true, keys: DEFAULT_KEYS,
 };
 export let settings: Settings = load('settings', DEFAULT_SETTINGS);
+{
+  // Migración desde los ajustes viejos (keySpace/keyUp/keyW) y teclas incompletas.
+  const old = settings as unknown as Record<string, unknown>;
+  const k = { ...DEFAULT_KEYS, ...(settings.keys ?? {}) };
+  if (!old.keys && ('keySpace' in old || 'keyUp' in old || 'keyW' in old)) {
+    k.jump = [old.keySpace !== false ? 'Space' : '', old.keyUp !== false ? 'ArrowUp' : '', old.keyW !== false ? 'KeyW' : ''];
+  }
+  k.jump = [0, 1, 2].map(i => (Array.isArray(k.jump) ? k.jump[i] : '') ?? '');
+  delete old.keySpace; delete old.keyUp; delete old.keyW;
+  settings = { ...settings, keys: k };
+}
 export function saveSettings(s: Partial<Settings>) {
   settings = { ...settings, ...s };
   save('settings', settings);

@@ -11,6 +11,7 @@
 //    titulo     -> nombre del juego
 //    categoria  -> aparece en la barra lateral (Arcade, Puzle, ...)
 //    portada    -> imagen vertical de la tarjeta
+//    portada_en -> (opcional) portada para cuando la página está en inglés
 //    color      -> color del brillo al pasar el ratón
 //    fecha      -> 'AAAA-MM-DD' (para ordenar por Recientes)
 // ============================================================
@@ -29,6 +30,7 @@ const JUEGOS = [
     titulo: 'Serpiente',
     categoria: 'Arcade',
     portada: 'juegos/serpiente/portada.svg',
+    portada_en: 'juegos/serpiente/portada-en.svg',
     color: '#4dff8f',
     fecha: '2026-11-30',
   },
@@ -37,6 +39,7 @@ const JUEGOS = [
     titulo: 'Memoria',
     categoria: 'Puzle',
     portada: 'juegos/memoria/portada.svg',
+    portada_en: 'juegos/memoria/portada-en.svg',
     color: '#ff5bf0',
     fecha: '2026-11-29',
   },

@@ -7,6 +7,7 @@ import { cloneState, createPlayer, size, step, type StartOptions } from '../engi
 import type { LevelData, LevelObject, Mode, PlayerState } from '../engine/types.ts';
 import { World } from '../engine/world.ts';
 import { getRecord, profile, settings, updateRecord } from '../storage.ts';
+import { keyLabel, t as tr } from '../i18n.ts';
 import { drawBackground, drawHitboxes, drawObjects, drawPlayer, mixColor, sx, sy, type Camera, type Visual } from './render.ts';
 
 export interface Ghost {
@@ -323,7 +324,7 @@ export class GameSession {
     ctx.font = `800 ${Math.round(cam.scale * 0.9)}px system-ui, sans-serif`;
     ctx.textAlign = 'left';
     const attemptX = (this.checkpoints.length && this.practice ? this.checkpoints[this.checkpoints.length - 1].state.x : this.startX) + 3;
-    ctx.fillText(`Intento ${this.attempts}`, sx(cam, attemptX), sy(cam, 4.5));
+    ctx.fillText(`${tr('Intento')} ${this.attempts}`, sx(cam, attemptX), sy(cam, 4.5));
 
     drawObjects(ctx, cam, this.objects, {
       t, beat: music.beat,
@@ -391,26 +392,33 @@ export class GameSession {
 
   private updatePracticeInfo() {
     const el = this.hud.querySelector('.practica-info') as HTMLElement;
+    const k = settings.keys;
+    el.setAttribute('translate', 'no');
     el.innerHTML = this.practice
-      ? `<b>MODO PRÁCTICA</b> · <kbd>Z</kbd> poner checkpoint · <kbd>X</kbd> borrar (${this.checkpoints.length})`
+      ? `<b>${tr('MODO PRÁCTICA')}</b>` +
+        (k.checkpoint ? ` · <kbd>${keyLabel(k.checkpoint)}</kbd> ${tr('poner checkpoint')}` : '') +
+        (k.removeCheckpoint ? ` · <kbd>${keyLabel(k.removeCheckpoint)}</kbd> ${tr('borrar')}` : '') +
+        ` (${this.checkpoints.length})`
       : '';
   }
 
   // ---------- Teclas y pausa ----------
   private onKey(code: string, e: KeyboardEvent) {
-    if (code === 'Escape' || code === 'KeyP') {
+    const k = settings.keys;
+    if (settings.keys.jump.includes(code)) return; // una tecla de salto nunca hace otra cosa
+    if (code === 'Escape' || code === k.pause) {
       e.preventDefault();
       if (this.finished) return;
       this.togglePause();
-    } else if (code === 'KeyZ' && this.practice && !this.state.dead && !this.paused) {
+    } else if (code === k.checkpoint && this.practice && !this.state.dead && !this.paused) {
       this.checkpoints.push({ state: cloneState(this.state), musicT: this.musicStart + this.state.tick / TPS });
       music.sfx('checkpoint');
       this.opts.onCheckpoint?.(this.state.tick);
       this.updatePracticeInfo();
-    } else if (code === 'KeyX' && this.practice) {
+    } else if (code === k.removeCheckpoint && this.practice) {
       this.checkpoints.pop();
       this.updatePracticeInfo();
-    } else if (code === 'KeyR' && this.paused) {
+    } else if (code === k.restart && this.paused) {
       this.togglePause();
       this.restartLevel();
     }
