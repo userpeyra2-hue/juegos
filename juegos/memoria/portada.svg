@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b1ad6"/>
+      <stop offset=".55" stop-color="#b0129a"/>
+      <stop offset="1" stop-color="#2a0636"/>
+    </linearGradient>
+    <radialGradient id="luz" cx="50%" cy="42%" r="55%">
+      <stop offset="0" stop-color="#ffd6ff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffd6ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dorso" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3d5bff"/>
+      <stop offset="1" stop-color="#7a1cff"/>
+    </linearGradient>
+    <pattern id="rombos" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="7" height="7" fill="#fff" opacity=".12"/>
+    </pattern>
+    <filter id="sombra" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#000" flood-opacity=".45"/>
+    </filter>
+    <filter id="dorado" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#ffe14d" flood-opacity=".95"/>
+    </filter>
+    <linearGradient id="oscuro" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".75"/>
+    </linearGradient>
+    <symbol id="estrella" viewBox="-10 -10 20 20">
+      <path d="M0-10 L2 -2 L10 0 L2 2 L0 10 L-2 2 L-10 0 L-2 -2Z" fill="#fff6c2"/>
+    </symbol>
+    <g id="carta-oculta">
+      <rect x="-36" y="-48" width="72" height="96" rx="10" fill="url(#dorso)" stroke="#fff" stroke-width="3"/>
+      <rect x="-36" y="-48" width="72" height="96" rx="10" fill="url(#rombos)"/>
+      <text y="16" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="46" fill="#fff">?</text>
+    </g>
+  </defs>
+
+  <rect width="300" height="400" fill="url(#fondo)"/>
+  <rect width="300" height="400" fill="url(#luz)"/>
+
+  <!-- Cartas boca abajo -->
+  <g filter="url(#sombra)">
+    <use href="#carta-oculta" transform="translate(62 92) rotate(-16)"/>
+    <use href="#carta-oculta" transform="translate(240 110) rotate(14)"/>
+    <use href="#carta-oculta" transform="translate(236 240) rotate(-8)"/>
+  </g>
+
+  <!-- Carta con uvas -->
+  <g filter="url(#sombra)" transform="translate(58 232) rotate(10)">
+    <rect x="-36" y="-48" width="72" height="96" rx="10" fill="#fff"/>
+    <text y="16" text-anchor="middle" font-size="44">🍇</text>
+  </g>
+
+  <!-- Pareja encontrada (brilla) -->
+  <g filter="url(#dorado)">
+    <g transform="translate(118 168) rotate(-9)">
+      <rect x="-40" y="-54" width="80" height="108" rx="11" fill="#fff" stroke="#ffe14d" stroke-width="4"/>
+      <text y="18" text-anchor="middle" font-size="52">🍒</text>
+    </g>
+    <g transform="translate(184 176) rotate(9)">
+      <rect x="-40" y="-54" width="80" height="108" rx="11" fill="#fff" stroke="#ffe14d" stroke-width="4"/>
+      <text y="18" text-anchor="middle" font-size="52">🍒</text>
+    </g>
+  </g>
+
+  <!-- Destellos -->
+  <use href="#estrella" x="140" y="70" width="20" height="20"/>
+  <use href="#estrella" x="205" y="100" width="12" height="12"/>
+  <use href="#estrella" x="95" y="255" width="14" height="14"/>
+  <use href="#estrella" x="20" y="30" width="10" height="10"/>
+  <use href="#estrella" x="268" y="30" width="12" height="12"/>
+
+  <rect width="300" height="400" fill="url(#oscuro)"/>
+  <text x="150" y="378" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="52"
+        font-weight="900" fill="#fff" stroke="#5b0f6e" stroke-width="9" paint-order="stroke" letter-spacing="3">MEMORIA</text>
+</svg>

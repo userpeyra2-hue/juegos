@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
+  <defs>
+    <radialGradient id="fondo" cx="50%" cy="38%" r="80%">
+      <stop offset="0" stop-color="#2a9d5c"/>
+      <stop offset=".55" stop-color="#0c3b23"/>
+      <stop offset="1" stop-color="#03110a"/>
+    </radialGradient>
+    <pattern id="rejilla" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#5dffa0" stroke-opacity=".09"/>
+    </pattern>
+    <linearGradient id="cuerpo" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#18b85c"/>
+      <stop offset=".6" stop-color="#7cf05a"/>
+      <stop offset="1" stop-color="#d4ff6a"/>
+    </linearGradient>
+    <radialGradient id="manzana" cx="35%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#ffb0b0"/>
+      <stop offset=".35" stop-color="#ff3b52"/>
+      <stop offset="1" stop-color="#8f0018"/>
+    </radialGradient>
+    <filter id="brillo" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="brillo-rojo" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="oscuro" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".8"/>
+    </linearGradient>
+    <symbol id="estrella" viewBox="-10 -10 20 20">
+      <path d="M0-10 L2 -2 L10 0 L2 2 L0 10 L-2 2 L-10 0 L-2 -2Z" fill="#eaffd0"/>
+    </symbol>
+  </defs>
+
+  <rect width="300" height="400" fill="url(#fondo)"/>
+  <rect width="300" height="400" fill="url(#rejilla)"/>
+
+  <!-- Manzanas pequeñas -->
+  <g filter="url(#brillo-rojo)">
+    <circle cx="58" cy="215" r="11" fill="url(#manzana)"/>
+    <circle cx="255" cy="262" r="13" fill="url(#manzana)"/>
+    <circle cx="250" cy="160" r="8" fill="url(#manzana)"/>
+  </g>
+
+  <!-- Sombra de la serpiente -->
+  <path d="M30 345 C 30 270, 150 290, 155 225 S 70 150, 145 112 S 245 118, 222 74"
+        fill="none" stroke="#000" stroke-opacity=".35" stroke-width="42" stroke-linecap="round" transform="translate(6 10)"/>
+  <!-- Cuerpo -->
+  <path d="M30 345 C 30 270, 150 290, 155 225 S 70 150, 145 112 S 245 118, 222 74"
+        fill="none" stroke="url(#cuerpo)" stroke-width="36" stroke-linecap="round" filter="url(#brillo)"/>
+  <!-- Manchas -->
+  <path d="M30 345 C 30 270, 150 290, 155 225 S 70 150, 145 112 S 245 118, 222 74"
+        fill="none" stroke="#0a6b35" stroke-width="12" stroke-linecap="round" stroke-dasharray="1 24" opacity=".55"/>
+  <!-- Brillo del cuerpo -->
+  <path d="M30 345 C 30 270, 150 290, 155 225 S 70 150, 145 112 S 245 118, 222 74"
+        fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="6" stroke-linecap="round" transform="translate(-6 -6)"/>
+
+  <!-- Cabeza -->
+  <g transform="translate(220 66) rotate(-20)">
+    <ellipse rx="31" ry="25" fill="url(#cuerpo)" filter="url(#brillo)"/>
+    <ellipse cx="-6" cy="-9" rx="16" ry="6" fill="#fff" opacity=".35"/>
+    <!-- Lengua -->
+    <path d="M-29 4 L-52 2 L-60 -6 M-52 2 L-60 9" stroke="#ff3b52" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Ojos -->
+    <circle cx="-10" cy="-10" r="9" fill="#fff"/>
+    <circle cx="11" cy="-12" r="9" fill="#fff"/>
+    <circle cx="-13" cy="-10" r="4.5" fill="#06160d"/>
+    <circle cx="8" cy="-12" r="4.5" fill="#06160d"/>
+    <circle cx="-14.5" cy="-12" r="1.6" fill="#fff"/>
+    <circle cx="6.5" cy="-14" r="1.6" fill="#fff"/>
+  </g>
+
+  <!-- Manzana grande -->
+  <g transform="translate(92 62)" filter="url(#brillo-rojo)">
+    <circle r="25" fill="url(#manzana)"/>
+    <path d="M0 -24 C 2 -32, 6 -36, 8 -38" stroke="#5a3214" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M4 -30 C 14 -42, 28 -36, 26 -30 C 18 -24, 8 -26, 4 -30Z" fill="#46d36b"/>
+    <ellipse cx="-9" cy="-9" rx="7" ry="4" fill="#fff" opacity=".55" transform="rotate(-35 -9 -9)"/>
+  </g>
+
+  <!-- Destellos -->
+  <use href="#estrella" x="160" y="30" width="16" height="16"/>
+  <use href="#estrella" x="30" y="120" width="12" height="12"/>
+  <use href="#estrella" x="262" y="205" width="14" height="14"/>
+  <use href="#estrella" x="190" y="300" width="10" height="10"/>
+
+  <rect width="300" height="400" fill="url(#oscuro)"/>
+  <text x="150" y="378" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="48"
+        font-weight="900" fill="#fff" stroke="#0b5a2f" stroke-width="9" paint-order="stroke" letter-spacing="2">SERPIENTE</text>
+</svg>
