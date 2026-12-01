@@ -14,13 +14,16 @@ Juego de drift en 3D para el navegador (PC, teclado o mando). Se juega en
   en las zonas de clip; chocar pierde el combo. Nota final S/A/B/C.
 - **7 autos ficticios** (el primero gratis), **5 motores** intercambiables, mejoras nivel 1–4,
   neumáticos, tuning fino, setups guardados, pintura con rueda HSV, acabados, piezas y vinilos.
-- **10 pistas** (Argentina, Brasil, Portugal, California, Los Ángeles, España, Italia, Nigeria,
-  Australia y México), en sentido normal e invertido, con zonas de drift, checkpoints, minimapa,
-  récords y fantasma de tu mejor vuelta.
-- **Carreras contra 7 pilotos de la IA** con la misma física que vos, hitbox y choques entre
-  autos (empujan, rebotan y giran según dónde se tocan). Puesto 1º = S, 2º = A, 3º = B.
+- **20 pistas**: una principal por país (Argentina, Brasil, Portugal, California, Los Ángeles,
+  España, Italia, Nigeria, Australia y México) y una **final icónica** de cada país (el obelisco,
+  la favela, el coliseo, el puente colgante, la torre junto al río, la pirámide maya...), con
+  obstáculos sólidos en la calzada. Sentido normal e invertido, zonas de drift, checkpoints,
+  minimapa, récords y fantasma de tu mejor vuelta.
+- **Carreras contra 5 pilotos de la IA** con autos parejos al tuyo, la misma física que vos,
+  hitbox y choques entre autos (empujan, rebotan y giran según dónde se tocan). Puesto 1º = S,
+  2º = A, 3º = B.
 - **Manejo arcade** (por defecto): el auto va hacia donde apuntás. Para doblar cerrado se
-  mantiene **Derrapar** (Shift / LB) mientras girás: salta, cruza la cola y carga turbo
+  mantiene **Derrapar** (Shift / LB) mientras girás: cruza la cola de a poco y carga turbo
   (chispas azules → naranjas → violetas); al soltar sale el turbo. Se puede pasar a simulación
   en Opciones.
 - **Modos**: carrera (escalera por países), carrera suelta, drift libre, contrarreloj,
@@ -57,3 +60,6 @@ npm run build      # compila a ../../juegos/derrape
 ```
 
 Después de `npm run build`, hacé commit y `git push` en la carpeta principal para publicarlo.
+
+La versión está en `src/version.ts` (se ve abajo a la derecha del menú). Cada cambio suma 1 al
+último número.

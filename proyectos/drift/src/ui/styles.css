@@ -61,6 +61,7 @@ select option { background: #151a26; }
 .logo small { display: block; font-size: .9rem; letter-spacing: 6px; font-style: normal; color: var(--suave); margin-top: .9rem; }
 .menu-botones { display: flex; flex-direction: column; gap: .55rem; margin-top: min(2rem, 3vh); width: min(330px, 80vw); }
 .menu-botones .btn { text-align: left; font-size: 1.05rem; padding: min(.85rem, 1.6vh) 1.2rem; font-style: italic; text-transform: uppercase; }
+.version { position: absolute; right: 1rem; bottom: .3rem; z-index: 3; color: var(--suave); font-size: .72rem; opacity: .8; }
 .menu-pie { position: absolute; bottom: 1rem; left: 6vw; right: 6vw; z-index: 2; display: flex; justify-content: space-between; color: var(--suave); font-size: .85rem; }
 .menu-pie b { color: var(--acento2); }
 

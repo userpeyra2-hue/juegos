@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { SHOULDER, type Track } from '../track/track.ts';
 import type { Quality } from '../save.ts';
 import type { Surface, Theme, TimeOfDay } from '../types.ts';
+import { facadeTexture, Landmarks } from './landmarks.ts';
 
 // ---------- utilidades ----------
 export function rng(seed: number) {
@@ -71,6 +72,7 @@ const THEMES: Record<Theme, ThemeDef> = {
   lagos: { ground: '#8f5a3a', ground2: '#5e7c3e', rock: '#7a5a48', dirt: '#a2552e', hills: 6, mountains: null, sea: { dir: [0, 1], offset: 35 } },
   outback: { ground: '#b4562c', ground2: '#a8643a', rock: '#8f4524', dirt: '#b85a2e', hills: 8, mountains: { color: '#a04a26', snow: false, count: 6, height: 70 }, sea: null },
   canyon: { ground: '#c78a55', ground2: '#b77a48', rock: '#a85f3a', dirt: '#c48a5a', hills: 30, mountains: { color: '#b0683c', snow: false, count: 18, height: 150 }, sea: null },
+  jungle: { ground: '#4f7a35', ground2: '#3d6a2a', rock: '#7a7466', dirt: '#8a6a48', hills: 12, mountains: { color: '#3c5e34', snow: false, count: 10, height: 80 }, sea: null },
   test: { ground: '#5a6e4c', ground2: '#4e6342', rock: '#6a6a66', dirt: '#7a6a50', hills: 3, mountains: { color: '#5d6a78', snow: false, count: 10, height: 120 }, sea: null },
 };
 
@@ -134,8 +136,11 @@ export class World {
     this.buildTerrain(opts.quality);
     if (this.theme.sea) this.buildSea();
     if (this.theme.mountains) this.buildMountains();
+    this.landmarks = new Landmarks(track, (x, z) => this.terrainHeight(x, z), this.night);
+    sc.add(this.landmarks.group);
     this.buildScenery(opts.quality);
   }
+  private landmarks: Landmarks;
 
   /** La sombra sigue al auto. */
   follow(x: number, y: number, z: number) {
@@ -173,6 +178,8 @@ export class World {
     const i = best;
     const lat = Math.abs((x - t.x[i]) * t.tz[i] - (z - t.z[i]) * t.tx[i]);
     const dist = Math.sqrt(bd);
+    // debajo de un puente: el terreno baja hasta el agua
+    if (t.bridge[i] && dist < 190) return t.y[i] - 26 + Math.max(0, dist - 150) * 0.5;
     const wall = t.half[i] + SHOULDER;
     const base = t.y[i] - 0.25;
     const d = Math.max(lat, dist * 0.98);
@@ -316,7 +323,7 @@ export class World {
       if (h > 12) continue; // estacionamiento: sin líneas
       quad(i, h - 0.35, h - 0.5);
       quad(i, -h + 0.5, -h + 0.35);
-      if (i % 9 < 4 && h < 8) quad(i, 0.08, -0.08);
+      if (i % 9 < 4 && h < 11) quad(i, 0.08, -0.08);
     }
     if (pos.length) {
       const g = new THREE.BufferGeometry();
@@ -546,7 +553,9 @@ export class World {
     const density = q === 'high' ? 1.4 : q === 'medium' ? 1 : 0.55;
     const kit = new Props(this.scene, this.night);
     this.disposables.push(kit);
-    const place = (count: number, minD: number, maxD: number, fn: (x: number, y: number, z: number, i: number, rr: () => number, side: number) => void, filter?: (i: number) => boolean) => {
+    const keepOut = this.landmarks.keepOut;
+    // `rad`: radio que ocupa la pieza; ninguna parte puede quedar sobre la calzada ni sobre otro tramo
+    const place = (count: number, minD: number, maxD: number, fn: (x: number, y: number, z: number, i: number, rr: () => number, side: number) => void, filter?: (i: number) => boolean, rad = 1) => {
       let made = 0, tries = 0;
       const target = Math.round(count * density);
       while (made < target && tries < target * 6) {
@@ -554,61 +563,92 @@ export class World {
         const i = Math.floor(r() * t.n);
         if (filter && !filter(i)) continue;
         const side = r() < 0.5 ? 1 : -1;
-        const off = side * (t.half[i] + SHOULDER + minD + r() * (maxD - minD));
+        const off = side * (t.half[i] + SHOULDER + Math.max(minD, rad + 0.5) + r() * Math.max(0, maxD - minD));
         const p = t.point(i, off);
         const qq = t.query(p.x, p.z);
-        if (Math.abs(qq.d) < qq.wall + minD * 0.8) continue; // muy cerca de otro tramo
+        if (Math.abs(qq.d) < qq.wall + Math.max(minD * 0.8, rad + 0.5) || t.bridge[qq.i]) continue; // muy cerca de otro tramo
+        if (rad > 2) {
+          let clash = false;
+          for (let k = 0; k < 8 && !clash; k++) {
+            const a = (k / 8) * Math.PI * 2;
+            const q2 = t.query(p.x + Math.cos(a) * rad, p.z + Math.sin(a) * rad);
+            if (Math.abs(q2.d) < q2.wall + 0.6 || t.bridge[q2.i]) clash = true;
+          }
+          if (clash) continue;
+        }
+        if (keepOut.some(([kx, kz, kr]) => (kx - p.x) ** 2 + (kz - p.z) ** 2 < (kr + rad) ** 2)) continue;
         const y = this.terrainHeight(p.x, p.z);
         if (this.theme.sea && y < this.seaLevel + 0.5) continue;
         fn(p.x, y, p.z, i, r, side);
         made++;
       }
     };
+    const id = t.def.id;
     const near = (s: Surface) => (i: number) => t.surfaceAt(i) === s;
     switch (theme) {
       case 'andes':
         place(260, 3, 90, (x, y, z, _i, rr) => kit.bush(x, y, z, 0.6 + rr() * 0.8, '#7d7a46'));
         place(120, 4, 120, (x, y, z, _i, rr) => kit.rock(x, y, z, 0.8 + rr() * 2.5));
         place(40, 6, 80, (x, y, z, _i, rr) => kit.cactus(x, y, z, 1.4 + rr() * 1.2));
-        place(18, 8, 40, (x, y, z, _i, rr) => kit.house(x, y, z, rr, '#c9b79a', '#8a5a3a'));
+        place(18, 8, 40, (x, y, z, _i, rr) => kit.house(x, y, z, rr, '#c9b79a', '#8a5a3a'), undefined, 7);
         break;
       case 'favela':
         place(70, 3, 30, (x, y, z, _i, rr) => kit.palm(x, y, z, 5 + rr() * 4));
-        place(260, 12, 140, (x, y, z, _i, rr) => kit.favela(x, y, z, rr), i => (t.z[i] < -40));
-        place(80, 6, 50, (x, y, z, _i, rr) => kit.building(x, y, z, rr, 10 + rr() * 22, false), i => t.z[i] > -60);
+        if (id === 'br2') {
+          // el morro: casas apiladas pegadas a la calle y cubriendo toda la ladera
+          place(420, 1, 25, (x, y, z, _i, rr) => kit.favela(x, y, z, rr), undefined, 4);
+          place(520, 25, 170, (x, y, z, _i, rr) => kit.favela(x, y, z, rr), undefined, 4);
+        } else {
+          place(260, 12, 140, (x, y, z, _i, rr) => kit.favela(x, y, z, rr), i => (t.z[i] < -40), 4);
+          place(80, 6, 50, (x, y, z, _i, rr) => kit.building(x, y, z, rr, 10 + rr() * 22, false), i => t.z[i] > -60, 15);
+        }
         place(120, 4, 60, (x, y, z, _i, rr) => kit.tree(x, y, z, 2 + rr() * 2, '#3f7a35'));
         break;
       case 'forest':
         place(520, 2, 90, (x, y, z, _i, rr) => kit.eucalyptus(x, y, z, 12 + rr() * 10));
         place(160, 2, 30, (x, y, z, _i, rr) => kit.bush(x, y, z, 0.8 + rr(), '#4b6b30'));
-        place(26, 4, 22, (x, y, z, _i, rr) => kit.house(x, y, z, rr, '#bdb4a4', '#a0482e'), near('cobble'));
+        place(26, 4, 22, (x, y, z, _i, rr) => kit.house(x, y, z, rr, '#bdb4a4', '#a0482e'), near('cobble'), 7);
         break;
       case 'coast':
         place(200, 3, 100, (x, y, z, _i, rr) => kit.pine(x, y, z, 7 + rr() * 8, '#3c5a34'));
         place(140, 3, 60, (x, y, z, _i, rr) => kit.bush(x, y, z, 0.7 + rr(), '#7c8048'));
         place(80, 4, 80, (x, y, z, _i, rr) => kit.rock(x, y, z, 1 + rr() * 3));
+        if (id === 'pt2') place(70, 2, 30, (x, y, z, _i, rr) => kit.house(x, y, z, rr, ['#f4f1ea', '#f2d48a', '#e9b7a0', '#a8c8e0'][Math.floor(rr() * 4)], '#c0582e'), near('cobble'), 7);
+        // la ciudad abajo / el centro detrás del puerto
+        if (id === 'la2') place(150, 70, 260, (x, y, z, _i, rr) => kit.building(x, y, z, rr, 12 + rr() * 40, true), i => t.y[i] < 15, 15);
+        if (id === 'au2' || id === 'ca2') place(70, 50, 200, (x, y, z, _i, rr) => kit.building(x, y, z, rr, 14 + rr() * 50, this.night), undefined, 15);
         break;
       case 'city':
-        place(260, 6, 90, (x, y, z, _i, rr) => kit.building(x, y, z, rr, 18 + rr() * 70, true), i => t.surfaceAt(i) !== 'wet');
-        place(140, 4, 40, (x, y, z, _i, rr) => kit.container(x, y, z, rr), near('wet'));
-        place(8, 12, 40, (x, y, z) => kit.crane(x, y, z), near('wet'));
+        place(260, 6, 90, (x, y, z, _i, rr) => kit.building(x, y, z, rr, 18 + rr() * 70, true), i => t.surfaceAt(i) !== 'wet', 15);
+        place(140, 4, 40, (x, y, z, _i, rr) => kit.container(x, y, z, rr), near('wet'), 7);
+        place(8, 12, 40, (x, y, z) => kit.crane(x, y, z), near('wet'), 14);
         place(90, 2, 6, (x, y, z, _i, rr) => kit.palm(x, y, z, 8 + rr() * 5));
         break;
-      case 'village':
-        place(160, 2, 30, (x, y, z, _i, rr) => kit.house(x, y, z, rr, '#f4f1ea', '#b5552d'), near('cobble'));
-        place(220, 3, 90, (x, y, z, _i, rr) => kit.tree(x, y, z, 1.6 + rr() * 1.2, '#6a7a3a'));
+      case 'village': {
+        // Roma: casas ocres y cipreses; Andalucía: casas blancas
+        const roman = id === 'it2';
+        place(160, 2, 30, (x, y, z, _i, rr) => kit.house(x, y, z, rr, roman ? ['#d9a066', '#e3b77d', '#c98a5a', '#ead2a8'][Math.floor(rr() * 4)] : '#f4f1ea', '#b5552d'), roman ? undefined : near('cobble'), 7);
+        if (roman) place(160, 3, 70, (x, y, z, _i, rr) => kit.cypress(x, y, z, 9 + rr() * 6));
+        else place(220, 3, 90, (x, y, z, _i, rr) => kit.tree(x, y, z, 1.6 + rr() * 1.2, '#6a7a3a'));
         place(80, 4, 80, (x, y, z, _i, rr) => kit.rock(x, y, z, 0.8 + rr() * 2));
         break;
+      }
       case 'alps':
         place(380, 3, 110, (x, y, z, _i, rr) => kit.pine(x, y, z, 8 + rr() * 10, '#2e4a2e'));
         place(100, 4, 100, (x, y, z, _i, rr) => kit.rock(x, y, z, 1 + rr() * 3));
-        place(14, 8, 40, (x, y, z, _i, rr) => kit.house(x, y, z, rr, '#e8dcc6', '#5a3a2a'));
+        place(14, 8, 40, (x, y, z, _i, rr) => kit.house(x, y, z, rr, '#e8dcc6', '#5a3a2a'), undefined, 7);
         break;
       case 'lagos':
-        place(110, 2, 14, (x, y, z, _i, rr) => kit.stall(x, y, z, rr), i => t.surfaceAt(i) === 'asphalt' && t.half[i] < 5);
-        place(160, 6, 70, (x, y, z, _i, rr) => kit.building(x, y, z, rr, 6 + rr() * 14, false));
+        place(110, 2, 14, (x, y, z, _i, rr) => kit.stall(x, y, z, rr), i => t.surfaceAt(i) === 'asphalt' && t.half[i] < 9, 2.5);
+        place(160, 6, 70, (x, y, z, _i, rr) => kit.building(x, y, z, rr, 6 + rr() * 14, false), undefined, 15);
         place(120, 3, 60, (x, y, z, _i, rr) => kit.palm(x, y, z, 6 + rr() * 5));
         place(60, 3, 60, (x, y, z, _i, rr) => kit.tree(x, y, z, 2.5 + rr() * 2, '#3f7a35'));
+        break;
+      case 'jungle':
+        place(480, 3, 120, (x, y, z, _i, rr) => kit.jungleTree(x, y, z, 9 + rr() * 9, rr));
+        place(200, 2, 40, (x, y, z, _i, rr) => kit.bush(x, y, z, 1 + rr() * 1.2, '#3f6b2a'));
+        place(120, 3, 80, (x, y, z, _i, rr) => kit.palm(x, y, z, 6 + rr() * 5));
+        place(30, 5, 60, (x, y, z, _i, rr) => kit.ruin(x, y, z, rr), undefined, 4);
         break;
       case 'outback':
         place(420, 3, 140, (x, y, z, _i, rr) => kit.bush(x, y, z, 0.5 + rr() * 0.7, '#9a9a52'));
@@ -618,8 +658,8 @@ export class World {
       case 'canyon':
         place(180, 3, 100, (x, y, z, _i, rr) => kit.cactus(x, y, z, 2 + rr() * 3));
         place(60, 6, 40, (x, y, z, _i, rr) => kit.rock(x, y, z, 3 + rr() * 6), i => t.surfaceAt(i) === 'gravel' || t.surfaceAt(i) === 'sand');
-        place(50, 2, 22, (x, y, z, _i, rr) => kit.house(x, y, z, rr, ['#e8b04a', '#4aa0c8', '#d8604a', '#f0e6d0'][Math.floor(rr() * 4)], '#8a4a2a'), near('cobble'));
-        place(2, 10, 30, (x, y, z) => kit.church(x, y, z), near('cobble'));
+        place(50, 2, 22, (x, y, z, _i, rr) => kit.house(x, y, z, rr, ['#e8b04a', '#4aa0c8', '#d8604a', '#f0e6d0'][Math.floor(rr() * 4)], '#8a4a2a'), near('cobble'), 7);
+        place(2, 10, 30, (x, y, z) => kit.church(x, y, z), near('cobble'), 12);
         break;
       case 'test':
         place(80, 2, 40, (x, y, z, _i, rr) => kit.cone(x, y, z, rr));
@@ -668,6 +708,25 @@ class Props {
     });
     this.mats.city = new THREE.MeshStandardMaterial({ map: win, emissiveMap: win, emissive: '#ffffff', emissiveIntensity: night ? 1.1 : 0.05, roughness: 0.6 });
     this.mats.lamp = new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffdf8a', emissiveIntensity: 2 });
+  }
+
+  /** Material de fachada (ventanas por piso y columna) que se tiñe con el color de cada instancia. */
+  private facade(floors: number, cols: number, lit: boolean) {
+    const key = `fac${floors}x${cols}${lit ? 'L' : ''}`;
+    if (!this.mats[key]) {
+      const tex = facadeTexture(floors, cols, lit);
+      this.mats[key] = new THREE.MeshStandardMaterial({
+        map: tex, roughness: lit ? 0.5 : 0.88, flatShading: true,
+        emissiveMap: lit ? tex : null, emissive: lit ? '#ffffff' : '#000000', emissiveIntensity: lit ? (this.night ? 1.1 : 0.06) : 0,
+      });
+    }
+    return key;
+  }
+
+  /** Desplazamiento (ox, oz) en el marco de una pieza girada `rot`. */
+  private rotOff(x: number, z: number, ox: number, oz: number, rot: number): [number, number] {
+    const c = Math.cos(rot), s = Math.sin(rot);
+    return [x + ox * c + oz * s, z - ox * s + oz * c];
   }
 
   private add(geo: string, color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, rotY = 0, mat = 'std') {
@@ -724,22 +783,75 @@ class Props {
     if (r() < 0.5) this.add('cyl', '#202020', x + 1.2, y, z, 1.1, 0.5, 1.1);
   }
   house(x: number, y: number, z: number, r: () => number, wall: string, roof: string) {
-    const w = 5 + r() * 5, d = 5 + r() * 4, h = 3 + r() * 3, rot = r() * Math.PI;
-    this.add('box', wall, x, y - 0.5, z, w, h + 0.5, d, rot);
-    this.add('pyramid', roof, x, y + h, z, w * 0.75, 2, d * 0.75, rot);
+    const w = 5 + r() * 5, d = 5 + r() * 4, two = r() < 0.35, h = two ? 5.6 : 3 + r() * 0.6, rot = r() * Math.PI;
+    this.add('box', wall, x, y - 0.5, z, w, h + 0.5, d, rot, this.facade(two ? 2 : 1, Math.max(2, Math.round(w / 2.6)), false));
+    this.add('pyramid', roof, x, y + h, z, w * 0.75, 1.6 + w * 0.08, d * 0.75, rot);
+    // zócalo y chimenea
+    this.add('box', '#8a8278', x, y - 0.5, z, w + 0.12, 0.9, d + 0.12, rot);
+    if (r() < 0.5) { const [cx, cz] = this.rotOff(x, z, w * 0.25, d * 0.15, rot); this.add('box', '#7a6a5e', cx, y + h, cz, 0.6, 2, 0.6, rot); }
   }
   favela(x: number, y: number, z: number, r: () => number) {
-    const cols = ['#e86a4a', '#f2c94c', '#56b4d3', '#9b59b6', '#5fb36a', '#f2a65a', '#e8e0d0'];
+    const cols = ['#e86a4a', '#f2c94c', '#56b4d3', '#9b59b6', '#5fb36a', '#f2a65a', '#e8e0d0', '#b5653d', '#c8553a', '#7fc8a9'];
     const n = 1 + Math.floor(r() * 3);
+    let hy = y - 0.5;
+    const rot = r() * 0.4;
     for (let k = 0; k < n; k++) {
-      const w = 3 + r() * 3, h = 2.6 + r() * 1.2;
-      this.add('box', cols[Math.floor(r() * cols.length)], x + (r() - 0.5) * 2, y - 0.5 + k * h, z + (r() - 0.5) * 2, w, h, 3 + r() * 3, r() * 0.3);
+      const w = 3.4 + r() * 2.6, d = 3.4 + r() * 2.6, h = 2.8;
+      const [ox, oz] = [(r() - 0.5) * 1.2, (r() - 0.5) * 1.2];
+      // ladrillo sin revocar o pintada
+      const col = r() < 0.25 ? '#b5653d' : cols[Math.floor(r() * cols.length)];
+      this.add('box', col, x + ox, hy, z + oz, w, h, d, rot, this.facade(1, 2, false));
+      this.add('box', '#9a948a', x + ox, hy + h, z + oz, w + 0.4, 0.18, d + 0.4, rot); // losa
+      hy += h + 0.18;
     }
+    if (r() < 0.55) this.add('cyl', r() < 0.7 ? '#2f6fb8' : '#e8e8e8', x + 0.6, hy, z - 0.4, 1.1, 1.1, 1.1); // tanque de agua
+    if (r() < 0.3) this.add('box', '#5a4a40', x - 1, hy, z + 1, 0.06, 1, 0.06); // hierros
   }
   building(x: number, y: number, z: number, r: () => number, h: number, lit: boolean) {
-    const w = 10 + r() * 14, d = 10 + r() * 14;
-    if (lit) this.add('box', '#ffffff', x, y - 1, z, w, h, d, r() * 0.4, 'city');
-    else this.add('box', ['#d8cfc0', '#c8b8a0', '#e0d8c8', '#b0a898'][Math.floor(r() * 4)], x, y - 1, z, w, h, d, r() * Math.PI);
+    const w = 10 + r() * 12, d = 10 + r() * 12, rot = lit ? r() * 0.4 : r() * Math.PI;
+    // pisos y columnas de ventanas redondeados a pocos valores (menos materiales distintos)
+    const fl = [2, 3, 4, 6, 8, 12, 16, 20, 24].reduce((a, b) => Math.abs(b - h / 3.3) < Math.abs(a - h / 3.3) ? b : a);
+    const cols = w > 17 ? 6 : w > 13 ? 5 : 4;
+    const day = ['#e3d8c6', '#e8b88a', '#c9b8a0', '#f0e2c4', '#b9c8c8', '#e2a890', '#f4f0e6', '#cfd6dc'];
+    const night = ['#9aa4b0', '#c8c2b4', '#8d9aa9', '#b0a48e', '#d8d2c4', '#a4b8c8'];
+    const color = (lit ? night : day)[Math.floor(r() * (lit ? night : day).length)];
+    this.add('box', color, x, y - 1, z, w, h, d, rot, this.facade(fl, cols, lit));
+    // cornisa / parapeto
+    this.add('box', lit ? '#4a4e56' : '#8a8378', x, y - 1 + h, z, w + 0.5, 0.7, d + 0.5, rot);
+    // planta baja más oscura
+    if (!lit || h < 40) this.add('box', lit ? '#33363d' : '#7d7468', x, y - 1, z, w + 0.1, 1.4, d + 0.1, rot);
+    // en la terraza: sala de máquinas, tanque o aires acondicionados
+    const roof = y - 1 + h + 0.7;
+    const [ax, az] = this.rotOff(x, z, (r() - 0.5) * w * 0.4, (r() - 0.5) * d * 0.4, rot);
+    this.add('box', '#9a9690', ax, roof, az, 2.6 + r() * 2, 2.2, 2.6 + r() * 2, rot);
+    if (r() < 0.6) { const [tx, tz] = this.rotOff(x, z, -w * 0.28, d * 0.25, rot); this.add('cyl', r() < 0.5 ? '#3a6fa8' : '#c8c8c4', tx, roof, tz, 1.6, 1.8, 1.6); }
+    for (let k = 0; k < 2; k++) if (r() < 0.6) { const [cx, cz] = this.rotOff(x, z, (r() - 0.5) * w * 0.7, (r() - 0.5) * d * 0.7, rot); this.add('box', '#b8b8b2', cx, roof, cz, 1.2, 0.8, 0.9, rot); }
+    // toldos de negocios y balcones en edificios bajos
+    if (!lit && h < 36) {
+      const aw = ['#c8302a', '#2a6ac8', '#2e9a5a', '#e8a02e', '#7a3a8a'][Math.floor(r() * 5)];
+      const [bx, bz] = this.rotOff(x, z, 0, d / 2 + 0.6, rot);
+      this.add('box', aw, bx, y + 2.3, bz, w * 0.8, 0.25, 1.4, rot);
+      for (let f = 1; f < Math.min(fl, 6); f += 2) {
+        const [px, pz] = this.rotOff(x, z, 0, d / 2 + 0.45, rot);
+        this.add('box', '#d8d4cc', px, y - 1 + (f / fl) * h, pz, w * 0.7, 0.18, 0.9, rot);
+        this.add('box', '#3a3a3e', px, y - 1 + (f / fl) * h + 0.18, pz + 0, w * 0.7, 0.8, 0.06, rot);
+      }
+    }
+  }
+  cypress(x: number, y: number, z: number, h: number) {
+    this.add('cyl', '#5a3e2a', x, y, z, 0.3, h * 0.15, 0.3);
+    this.add('cone', '#2f4a2a', x, y + h * 0.1, z, h * 0.16, h, h * 0.16);
+  }
+  jungleTree(x: number, y: number, z: number, h: number, r: () => number) {
+    this.add('cyl', '#5e4a36', x, y, z, h * 0.06, h * 0.75, h * 0.06);
+    const greens = ['#2f6a2a', '#3a7a30', '#2a5a28', '#4a8a3a'];
+    for (let k = 0; k < 3; k++) this.add('ico', greens[Math.floor(r() * 4)], x + (r() - 0.5) * h * 0.3, y + h * (0.7 + k * 0.1), z + (r() - 0.5) * h * 0.3, h * 0.55, h * 0.32, h * 0.55);
+  }
+  ruin(x: number, y: number, z: number, r: () => number) {
+    const rot = r() * Math.PI;
+    this.add('box', '#b9ad8a', x, y - 0.4, z, 5 + r() * 3, 1.6 + r() * 2.4, 3 + r() * 2, rot);
+    this.add('box', '#a89c7a', x + 1, y - 0.4, z + 1, 1.4, 3 + r() * 2, 1.4, rot);
+    this.add('ico', '#3f6b2a', x - 1, y + 1.5, z, 2.6, 1.6, 2.6);
   }
   container(x: number, y: number, z: number, r: () => number) {
     const cols = ['#b83a2e', '#2e6ab8', '#2e9a5a', '#d8a02e', '#7a7a7a'];

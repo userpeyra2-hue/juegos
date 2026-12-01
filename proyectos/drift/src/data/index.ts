@@ -8,7 +8,12 @@ import type { CarDef, EngineDef, EngineId, Surface, TireCompound, TrackDef, Upgr
 export const CARS = carsJson as unknown as CarDef[];
 export const ENGINES = enginesJson as unknown as EngineDef[];
 export const TRACKS = tracksJson as unknown as TrackDef[];
-export const COUNTRY_TRACKS = TRACKS.filter(t => t.id !== 'test');
+/** Pista principal de cada país (las del globo) */
+export const COUNTRY_TRACKS = TRACKS.filter(t => t.id !== 'test' && !t.parent);
+/** Todas las pistas de carrera: principales e icónicas */
+export const RACE_TRACKS = TRACKS.filter(t => t.id !== 'test');
+/** La pista icónica (final) de un país */
+export const finalTrack = (countryId: string) => TRACKS.find(t => t.parent === countryId);
 
 export interface TireDef { name: string; price: number; desc: string; grip: Record<Surface, number>; falloff: number }
 export interface UpgradeDef { name: string; base: number; desc: string }

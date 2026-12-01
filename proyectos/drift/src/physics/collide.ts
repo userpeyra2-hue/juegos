@@ -2,6 +2,7 @@
 // (cubren el largo y el ancho); el choque usa un impulso con la masa y la inercia de cada uno,
 // así que los autos se empujan, rebotan y giran según dónde se tocan.
 import type { CarState, VehicleParams } from './vehicle.ts';
+import { circleVsObstacle, type Obstacle } from '../track/props.ts';
 
 export interface Body { s: CarState; p: VehicleParams }
 
@@ -10,6 +11,38 @@ export function hitCircles(s: { x: number; z: number; heading: number }, p: Vehi
   const reach = Math.max(0, p.length / 2 - r);
   const sh = Math.sin(s.heading), ch = Math.cos(s.heading);
   return [-reach, 0, reach].map(o => [s.x + sh * o, s.z + ch * o, r]);
+}
+
+/** Choque contra las piezas fijas de la pista (obelisco, columnas...): rebote con giro, como un muro. */
+export function collideObstacles(s: CarState, p: VehicleParams, obstacles: Obstacle[]) {
+  for (const o of obstacles) {
+    const reach = o.r + p.length / 2 + 0.5;
+    if (Math.abs(s.x - o.x) > reach || Math.abs(s.z - o.z) > reach) continue;
+    let best: { nx: number; nz: number; pen: number; px: number; pz: number } | null = null;
+    for (const [cx, cz, cr] of hitCircles(s, p)) {
+      const h = circleVsObstacle(cx, cz, cr, o);
+      if (h && (!best || h.pen > best.pen)) best = { ...h, px: cx - h.nx * cr, pz: cz - h.nz * cr };
+    }
+    if (!best) continue;
+    const { nx, nz, pen, px, pz } = best;
+    s.x += nx * pen; s.z += nz * pen;
+    const rx = px - s.x, rz = pz - s.z;
+    const vx = s.vx + s.yawRate * rz, vz = s.vz - s.yawRate * rx;
+    const vn = vx * nx + vz * nz;
+    if (vn >= 0) continue;
+    const c = rz * nx - rx * nz;
+    const e = 0.25;
+    const j = (-(1 + e) * vn) / (1 / p.mass + (c * c) / p.iz);
+    s.vx += (j * nx) / p.mass; s.vz += (j * nz) / p.mass;
+    s.yawRate += (j * c) / p.iz;
+    // roce
+    const tx = -nz, tz = nx;
+    const vt = s.vx * tx + s.vz * tz;
+    const fr = Math.min(0.4, -vn * 0.03);
+    s.vx -= tx * vt * fr; s.vz -= tz * vt * fr;
+    s.wallHit = Math.max(s.wallHit, -vn);
+    if (-vn > 5) { s.driftDir = 0; s.driftCharge = 0; }
+  }
 }
 
 export function collideCars(cars: Body[]) {

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Track } from '../src/track/track.ts';
-import { COUNTRY_TRACKS } from '../src/data/index.ts';
+import { RACE_TRACKS } from '../src/data/index.ts';
 import { buildParams } from '../src/car/stats.ts';
 import { createState, DT, stepCar } from '../src/physics/vehicle.ts';
 import { AIDriver, makeRivals } from '../src/game/racers.ts';
 import { referenceLap } from '../src/game/scoring.ts';
 
 describe('pilotos de la IA', () => {
-  for (const def of COUNTRY_TRACKS) for (const reversed of [false, true]) {
+  for (const def of RACE_TRACKS) for (const reversed of [false, true]) {
     it(`completan una vuelta en ${def.id}${reversed ? ' (invertida)' : ''}`, () => {
       const t = new Track(def, reversed);
       const rivals = makeRivals(3, 0.5);

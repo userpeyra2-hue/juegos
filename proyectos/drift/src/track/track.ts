@@ -2,9 +2,14 @@
 // Da todo lo que necesitan la física (altura, superficie, distancia a los muros),
 // el puntaje (zonas de drift y de clipping), la IA (línea ideal) y el dibujo.
 import { SURFACES, type Surface, type TrackDef, type TrackPoint } from '../types.ts';
+import { makeObstacles, type Obstacle } from './props.ts';
 
 export const SHOULDER = 2.6; // banquina entre el borde de la pista y el muro (m)
 const STEP = 1; // metros entre muestras
+/** Las calles son más anchas que el ancho escrito en los datos (entran 6 autos sin amontonarse). */
+export const ROAD_SCALE = 1.4;
+/** Margen lateral que deja la IA alrededor de un obstáculo (medio auto + aire). */
+const OBST_MARGIN = 1.8;
 
 export interface DriftZone { id: number; start: number; end: number; apex: number; dir: number }
 export interface ClipPoint { i: number; x: number; z: number; y: number; side: number; zone: number }
@@ -39,6 +44,12 @@ export class Track {
   readonly lineOff: Float64Array;
   readonly lineSpeed: Float64Array;
   readonly bounds: { minX: number; maxX: number; minZ: number; maxZ: number; minY: number; maxY: number };
+  /** Piezas sólidas sobre la calzada */
+  readonly obstacles: Obstacle[];
+  /** 1 en las muestras que van sobre un puente (abajo hay agua) */
+  readonly bridge: Uint8Array;
+  /** Tramos bloqueados por obstáculos en cada muestra afectada: [desde, hasta] en desvío lateral */
+  private blocked = new Map<number, [number, number][]>();
   private grid = new Map<number, number[]>();
   private readonly cell = 12;
 
@@ -132,9 +143,68 @@ export class Track {
     // checkpoints: 10 repartidos; el 0 es la línea de llegada
     for (let c = 0; c < 10; c++) this.checkpoints.push(Math.floor((c / 10) * n));
     this.findZones();
+    this.obstacles = makeObstacles(def.props);
+    this.bridge = new Uint8Array(n);
+    for (const d of def.decor ?? []) {
+      if (!d.type.startsWith('puente') || d.x2 === undefined || d.z2 === undefined) continue;
+      const ax = d.x, az = d.z, bx = d.x2, bz = d.z2!, L2 = (bx - ax) ** 2 + (bz - az) ** 2;
+      for (let i = 0; i < n; i++) {
+        const f = ((this.x[i] - ax) * (bx - ax) + (this.z[i] - az) * (bz - az)) / L2;
+        if (f < 0 || f > 1) continue;
+        const px = ax + (bx - ax) * f, pz = az + (bz - az) * f;
+        if (Math.hypot(this.x[i] - px, this.z[i] - pz) < 15) this.bridge[i] = 1;
+      }
+    }
     this.lineOff = new Float64Array(n);
     this.lineSpeed = new Float64Array(n);
+    this.computeBlocked();
     this.computeLine();
+  }
+
+  /** Para cada obstáculo, qué franja de la calzada tapa en las muestras cercanas. */
+  private computeBlocked() {
+    const n = this.n;
+    for (const o of this.obstacles) {
+      const i0 = this.nearest(o.x, o.z);
+      const reach = Math.ceil(o.r + 7);
+      for (let k = -reach; k <= reach; k++) {
+        const i = (i0 + k + n) % n;
+        const dx = o.x - this.x[i], dz = o.z - this.z[i];
+        const along = dx * this.tx[i] + dz * this.tz[i];
+        // extensión del obstáculo a lo largo y a lo ancho de la pista en esta muestra
+        const ea = o.round ? o.r : Math.abs(this.tx[i]) * o.hw + Math.abs(this.tz[i]) * o.hd;
+        const el = o.round ? o.r : Math.abs(this.tz[i]) * o.hw + Math.abs(this.tx[i]) * o.hd;
+        if (Math.abs(along) > ea + 3.5) continue;
+        const d = dx * this.tz[i] - dz * this.tx[i];
+        let list = this.blocked.get(i);
+        if (!list) this.blocked.set(i, list = []);
+        list.push([d - el - OBST_MARGIN, d + el + OBST_MARGIN]);
+      }
+    }
+  }
+
+  /** ¿Hay obstáculos en la muestra i? */
+  hasObstacle(i: number) { return this.blocked.has(((i % this.n) + this.n) % this.n); }
+
+  /**
+   * Lleva un desvío lateral al carril libre más cercano (sin obstáculos) dentro de la calzada.
+   * `margin` es lo que se deja contra el borde de la pista.
+   */
+  clampFree(i: number, off: number, margin = 1.5): number {
+    const k = ((Math.round(i) % this.n) + this.n) % this.n;
+    const lim = Math.max(0, this.half[k] - margin);
+    off = Math.max(-lim, Math.min(lim, off));
+    const list = this.blocked.get(k);
+    if (!list) return off;
+    // carriles libres = calzada menos las franjas bloqueadas
+    const lanes = freeLanes(-lim, lim, list);
+    if (!lanes.length) return off;
+    let best = off, bd = Infinity;
+    for (const [a, b] of lanes) {
+      const c = Math.max(a, Math.min(b, off));
+      if (Math.abs(c - off) < bd) { bd = Math.abs(c - off); best = c; }
+    }
+    return best;
   }
 
   private key(cx: number, cz: number) { return (cx + 4096) * 8192 + (cz + 4096); }
@@ -206,7 +276,7 @@ export class Track {
   gridSlot(slot: number): { x: number; z: number; y: number; heading: number; i: number } {
     const back = 12 + Math.floor(slot / 2) * 9;
     const i = (this.n - Math.round(back / STEP)) % this.n;
-    const off = (slot % 2 === 0 ? 1 : -1) * Math.min(this.half[i] * 0.45, 3);
+    const off = (slot % 2 === 0 ? 1 : -1) * Math.min(this.half[i] * 0.45, 3.6);
     const p = this.point(i, off);
     return { ...p, heading: this.headingAt(i), i };
   }
@@ -264,14 +334,18 @@ export class Track {
     const off = this.lineOff;
     // banda elástica: cada punto se acerca al promedio de sus vecinos (menos curvatura), dentro del ancho
     const px = new Float64Array(n), pz = new Float64Array(n);
-    for (let it = 0; it < 160; it++) {
+    // primero sin obstáculos; después, si hay, la línea se acomoda al carril libre más cercano
+    const iters = this.blocked.size ? 280 : 160;
+    for (let it = 0; it < iters; it++) {
+      const avoid = it >= 160;
       for (let i = 0; i < n; i++) { const p = this.point(i, off[i]); px[i] = p.x; pz[i] = p.z; }
       for (let i = 0; i < n; i++) {
         const a = (i - 8 + n) % n, b = (i + 8) % n;
         const mx = (px[a] + px[b]) / 2, mz = (pz[a] + pz[b]) / 2;
         const target = (mx - this.x[i]) * this.tz[i] - (mz - this.z[i]) * this.tx[i];
         const lim = Math.max(0, this.half[i] - 1.6);
-        off[i] = Math.max(-lim, Math.min(lim, off[i] + (target - off[i]) * 0.5));
+        const o = off[i] + (target - off[i]) * 0.5;
+        off[i] = avoid ? this.clampFree(i, o, 1.6) : Math.max(-lim, Math.min(lim, o));
       }
     }
     // velocidad objetivo por curvatura de la línea y límites de frenado/aceleración
@@ -311,8 +385,23 @@ function expandPoints(points: TrackPoint[]) {
   return points.map(p => {
     if (p[3] !== undefined) w = p[3];
     if (p[4] !== undefined) s = p[4];
-    return { x: p[0], z: p[1], y: p[2], w, s };
+    return { x: p[0], z: p[1], y: p[2], w: Math.min(42, w * ROAD_SCALE), s };
   });
+}
+
+/** Tramos libres de [lo, hi] después de sacar las franjas bloqueadas. */
+function freeLanes(lo: number, hi: number, blocked: [number, number][]): [number, number][] {
+  let lanes: [number, number][] = [[lo, hi]];
+  for (const [a, b] of blocked) {
+    const next: [number, number][] = [];
+    for (const [c, d] of lanes) {
+      if (b <= c || a >= d) { next.push([c, d]); continue; }
+      if (a > c) next.push([c, a]);
+      if (b < d) next.push([b, d]);
+    }
+    lanes = next;
+  }
+  return lanes.filter(([a, b]) => b - a > 0.3);
 }
 
 type P = { x: number; z: number };

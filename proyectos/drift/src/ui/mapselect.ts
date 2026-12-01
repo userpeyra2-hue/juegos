@@ -11,7 +11,7 @@ import type { PlayParams } from './play.ts';
 import { t } from '../i18n.ts';
 
 const MODES: { id: GameMode; desc: string }[] = [
-  { id: 'race', desc: 'Contra 7 pilotos de la IA' },
+  { id: 'race', desc: 'Contra 5 pilotos de la IA' },
   { id: 'free', desc: 'Sin tiempo ni presión' },
   { id: 'driftattack', desc: 'Sumá puntos de drift' },
   { id: 'timeattack', desc: 'Contra el reloj y tu fantasma' },
@@ -101,7 +101,7 @@ registerScreen('play', (root, params) => {
       const p = project(d.lon, d.lat, R, cx, cy);
       if (!p.vis) continue;
       const open = isUnlocked(d.id);
-      const active = d.id === sel;
+      const active = d.id === (trackDef(sel).parent ?? sel);
       const pulse = active ? 4 + Math.sin(now / 200) * 2 : 0;
       g.fillStyle = active ? '#ff3b6b' : open ? '#ffb84d' : '#6a7186';
       g.beginPath(); g.arc(p.x, p.y, 6 + pulse * 0.4, 0, Math.PI * 2); g.fill();
@@ -152,7 +152,7 @@ registerScreen('play', (root, params) => {
     const rec = save.records[recordKey(sel, reversed, mode)];
     panel.innerHTML = `
       <div class="tarjeta">
-        <div class="lista-paises">${TRACKS.map(x => `<button data-t="${x.id}" class="${x.id === sel ? 'activo' : ''} ${isUnlocked(x.id) ? '' : 'bloqueado'}">${x.flag} ${esc(t(x.country))}</button>`).join('')}</div>
+        <div class="lista-paises">${TRACKS.map(x => `<button data-t="${x.id}" class="${x.id === sel ? 'activo' : ''} ${isUnlocked(x.id) ? '' : 'bloqueado'} ${x.parent ? 'iconica' : ''}">${x.flag} ${x.parent ? `🏆 <span translate="no">${esc(x.name)}</span>` : esc(t(x.country))}</button>`).join('')}</div>
       </div>
       <div class="tarjeta">
         <div class="fila"><span class="bandera">${d.flag}</span><div><h2 translate="no">${esc(d.name)}</h2><small>${esc(t(d.country))}</small></div></div>

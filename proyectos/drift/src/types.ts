@@ -120,7 +120,14 @@ export interface OwnedCar {
 
 // ---------- Pistas ----------
 export type TimeOfDay = 'dawn' | 'morning' | 'noon' | 'afternoon' | 'sunset' | 'night';
-export type Theme = 'andes' | 'favela' | 'forest' | 'coast' | 'city' | 'village' | 'alps' | 'lagos' | 'outback' | 'canyon' | 'test';
+export type Theme = 'andes' | 'favela' | 'forest' | 'coast' | 'city' | 'village' | 'alps' | 'lagos' | 'outback' | 'canyon' | 'jungle' | 'test';
+
+/** Piezas sólidas sobre la pista (chocan los autos y la IA las esquiva). */
+export type PropType = 'obelisco' | 'casas' | 'columna' | 'ruina' | 'fuente' | 'cabina' | 'pilon' | 'macetero' | 'torre' | 'observatorio';
+export interface TrackProp { type: PropType; x: number; z: number }
+/** Decorado grande (monumentos, puentes): no está sobre la calzada. */
+export type DecorType = 'coliseo' | 'puente' | 'puente_arco' | 'puente_atirantado' | 'opera' | 'basilica' | 'piramide' | 'favela';
+export interface TrackDecor { type: DecorType; x: number; z: number; x2?: number; z2?: number }
 
 /** Punto de control: [x, z, altura, ancho?, superficie?] (ancho y superficie siguen hasta que cambien) */
 export type TrackPoint = [number, number, number, number?, Surface?];
@@ -140,6 +147,10 @@ export interface TrackDef {
   points: TrackPoint[];
   laps: number;
   price?: number;
+  /** Pista icónica de un país: id de la pista principal de ese país. */
+  parent?: string;
+  props?: TrackProp[];
+  decor?: TrackDecor[];
 }
 
 export type GameMode = 'free' | 'timeattack' | 'driftattack' | 'tandem' | 'race' | 'battle';

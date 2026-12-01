@@ -1,25 +1,35 @@
-// Modo carrera: escalera de eventos por país. Cada país tiene 3 eventos; aprobar 2 (nota B o mejor)
+// Modo carrera: escalera de eventos por país. Cada país tiene 4 eventos (el último en su pista
+// icónica); aprobar 2 (nota B o mejor)
 // desbloquea el siguiente país. Los premios en dinero dependen de la nota (solo se cobra la mejora).
 import type { GameMode } from '../types.ts';
 import type { Grade } from './scoring.ts';
 import { save, updateSave } from '../save.ts';
-import { trackDef } from '../data/index.ts';
+import { finalTrack, trackDef } from '../data/index.ts';
 
 export const CAREER_ORDER = ['ar', 'br', 'mx', 'la', 'ca', 'es', 'pt', 'it', 'ng', 'au'];
 
-export interface CareerEvent { mode: GameMode; reversed: boolean; laps: number; name: string }
-export function careerEvents(trackId: string): CareerEvent[] {
-  const def = trackDef(trackId);
-  // las carreras son contra 7 pilotos de la IA: 1º = S, 2º = A, 3º = B (aprueba), 4º o peor = C
-  return [
+/** `track`: pista donde se corre (si no es la principal del país) */
+export interface CareerEvent { mode: GameMode; reversed: boolean; laps: number; name: string; track?: string }
+export function careerEvents(countryId: string): CareerEvent[] {
+  const def = trackDef(countryId);
+  const fin = finalTrack(countryId);
+  // las carreras son contra 5 pilotos de la IA: 1º = S, 2º = A, 3º = B (aprueba), 4º o peor = C
+  const list: CareerEvent[] = [
     { mode: 'race', reversed: false, laps: def.laps, name: 'Carrera' },
     { mode: 'race', reversed: true, laps: def.laps, name: 'Carrera (invertida)' },
     { mode: 'tandem', reversed: false, laps: 1, name: 'Tándem contra la IA' },
   ];
+  // la última carrera del país es en su lugar icónico
+  if (fin) list.push({ mode: 'race', reversed: false, laps: fin.laps, name: 'Gran final', track: fin.id });
+  return list;
 }
 
-/** Dificultad de la IA en cada país de la carrera (va subiendo). */
-export const careerDifficulty = (trackId: string) => 0.15 + Math.max(0, CAREER_ORDER.indexOf(trackId)) * 0.085;
+/** País al que pertenece una pista (la icónica cuenta como su país). */
+export const countryOf = (trackId: string) => trackDef(trackId).parent ?? trackId;
+
+/** Dificultad de la IA en cada país de la carrera (va subiendo; la final es un poco más difícil). */
+export const careerDifficulty = (countryId: string, event = 0) =>
+  0.15 + Math.max(0, CAREER_ORDER.indexOf(countryId)) * 0.085 + (careerEvents(countryId)[event]?.track ? 0.04 : 0);
 
 const GRADE_MUL: Record<Grade, number> = { S: 1.6, A: 1.25, B: 1, C: 0.15 };
 const GRADE_RANK: Record<Grade, number> = { C: 0, B: 1, A: 2, S: 3 };
@@ -35,7 +45,7 @@ export function passedCount(trackId: string) {
 
 export function isUnlocked(trackId: string) {
   if (trackId === 'test') return true;
-  const k = CAREER_ORDER.indexOf(trackId);
+  const k = CAREER_ORDER.indexOf(countryOf(trackId));
   if (k <= 0) return true;
   return passedCount(CAREER_ORDER[k - 1]) >= 2;
 }

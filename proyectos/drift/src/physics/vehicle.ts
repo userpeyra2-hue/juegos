@@ -8,6 +8,7 @@
 import type { Surface } from '../types.ts';
 import { SURFACE_DRAG, SURFACE_MU, type Track } from '../track/track.ts';
 import { tireForce, tireShape, type TireResult, type TireShape } from './tire.ts';
+import { collideObstacles } from './collide.ts';
 
 export const TPS = 120;
 export const DT = 1 / TPS;
@@ -527,6 +528,7 @@ export function stepCar(s: CarState, p: VehicleParams, c: Controls, assist: Driv
   // ---------- muros ----------
   s.wallHit = 0;
   collideWalls(s, p, track);
+  if (track.obstacles.length) collideObstacles(s, p, track.obstacles);
 
   u = s.vx * Math.sin(s.heading) + s.vz * Math.cos(s.heading);
   w = s.vx * Math.cos(s.heading) - s.vz * Math.sin(s.heading);

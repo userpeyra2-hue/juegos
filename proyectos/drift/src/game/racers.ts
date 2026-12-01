@@ -4,7 +4,7 @@
 import type { Track } from '../track/track.ts';
 import { NO_CONTROLS, type CarState, type Controls } from '../physics/vehicle.ts';
 import { CARS, PARTS } from '../data/index.ts';
-import { newOwnedCar } from '../car/stats.ts';
+import { computeStats, newOwnedCar } from '../car/stats.ts';
 import type { OwnedCar } from '../types.ts';
 
 export const RIVAL_NAMES = [
@@ -13,10 +13,16 @@ export const RIVAL_NAMES = [
 ];
 const PAINTS = ['#e8204a', '#1f8bff', '#ffb000', '#2ecc71', '#9b59ff', '#ff6a00', '#00c2c7', '#f4f4f4', '#222428', '#ff4fa3', '#c9a227', '#3d5afe'];
 
+/** Aceleración común de la IA en la largada (m/s²): casi todos los autos la alcanzan. */
+const LAUNCH_ACCEL = 4.4;
 export interface Rival { name: string; car: OwnedCar; skill: number }
 
-/** Arma un grupo de rivales con autos y pinturas distintas. `level` 0..1 sube la dificultad. */
-export function makeRivals(count: number, level: number): Rival[] {
+/**
+ * Arma un grupo de rivales con autos y pinturas distintas. `level` 0..1 sube la dificultad.
+ * Con `matchPi` (el PI del auto del jugador) las mejoras de cada rival se eligen para quedar
+ * parejos con él, así nadie se queda atrás solo en la largada.
+ */
+export function makeRivals(count: number, level: number, matchPi?: number): Rival[] {
   const names = [...RIVAL_NAMES].sort(() => Math.random() - 0.5);
   const pool = CARS.filter(c => c.id !== 'fulgore' || level > 0.6);
   const out: Rival[] = [];
@@ -31,12 +37,22 @@ export function makeRivals(count: number, level: number): Rival[] {
     v.wheel = Math.floor(Math.random() * PARTS.wheels.length);
     v.frontBumper = Math.floor(Math.random() * 3);
     v.decals = [{ shape: 'Número', color: v.color2, x: 0.5, y: 0.5, scale: 0.45, rot: 0, zone: 'side', text: String(i + 2) }];
-    // mejoras según la dificultad
-    const up = Math.round(level * 3);
-    for (const k of Object.keys(car.upgrades) as (keyof typeof car.upgrades)[]) car.upgrades[k] = Math.max(0, up - (i % 2));
     car.tires = 'drift';
-    // habilidad: los primeros de la lista son un poco mejores
-    const skill = 0.9 + level * 0.07 - i * 0.008 + (Math.random() - 0.5) * 0.02;
+    const keys = Object.keys(car.upgrades) as (keyof typeof car.upgrades)[];
+    const setUp = (u: number) => { for (const k of keys) car.upgrades[k] = u; };
+    if (matchPi !== undefined) {
+      // el nivel de mejoras que deja el PI más cerca del jugador (un poco más alto con más dificultad)
+      const target = matchPi + (level - 0.4) * 30;
+      let best = 0, bd = Infinity;
+      for (let u = 0; u <= 4; u++) {
+        setUp(u);
+        const d = Math.abs(computeStats(car).pi - target);
+        if (d < bd) { bd = d; best = u; }
+      }
+      setUp(best);
+    } else setUp(Math.round(level * 3));
+    // habilidad pareja: la diferencia entre pilotos es chica
+    const skill = 0.93 + level * 0.06 + (Math.random() - 0.5) * 0.025;
     out.push({ name: names[i % names.length], car, skill });
   }
   return out;
@@ -52,6 +68,8 @@ export class AIDriver {
   needsReset = false;
   /** Ajuste de ritmo según la distancia con el jugador (lo pone la carrera). */
   pace = 1;
+  /** segundos desde que arrancó */
+  private launch = 0;
 
   constructor(skill: number) { this.skill = skill; }
 
@@ -72,10 +90,11 @@ export class AIDriver {
     }
     this.lane += (want - this.lane) * Math.min(1, dt * 1.6);
     // ---- dirección: apuntar a un punto de la línea de carrera más adelante ----
-    const look = Math.round(6 + v * 0.5);
+    let look = Math.round(6 + v * 0.5);
+    // si adelante hay un obstáculo, apuntar a su carril libre (no a un punto detrás de él)
+    for (let k = 3; k < look; k++) if (t.hasObstacle(i + k)) { look = Math.max(k + 2, 6); break; }
     const j = (i + look) % n;
-    const lim = Math.max(0, t.half[j] - 1.5);
-    const off = Math.max(-lim, Math.min(lim, t.lineOff[j] + this.lane));
+    const off = t.clampFree(j, t.lineOff[j] + this.lane);
     const p = t.point(j, off);
     const dx = p.x - s.x, dz = p.z - s.z;
     const ang = Math.atan2(dx * cosH - dz * sinH, dx * sinH + dz * cosH); // + = el punto está a la izquierda
@@ -84,8 +103,10 @@ export class AIDriver {
     let target = 99;
     for (let k = 0; k <= look + 25; k += 3) target = Math.min(target, t.lineSpeed[(i + k) % n]);
     target *= 1.26 * this.skill * this.pace;
-    let throttle = v < target ? 1 : v < target + 1.5 ? 0.35 : 0;
-    let brake = v > target + 2 ? Math.min(1, 0.3 + (v - target) / 8) : 0;
+    // largada: todos aceleran al mismo ritmo los primeros segundos, así salen en grupo
+    if (this.launch > 0 || v > 0.3) this.launch += dt;
+    if (this.launch < 12) target = Math.min(target, 3 + this.launch * LAUNCH_ACCEL);
+    let throttle = v < target ? 1 : v < target + 1.5 ? 0.35 : 0;    let brake = v > target + 2 ? Math.min(1, 0.3 + (v - target) / 8) : 0;
     // ---- trabado o al revés: retroceder y, si no alcanza, reubicar ----
     const along = s.vx * t.tx[i] + s.vz * t.tz[i];
     const facing = sinH * t.tx[i] + cosH * t.tz[i];

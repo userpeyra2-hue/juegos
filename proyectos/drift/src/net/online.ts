@@ -3,7 +3,7 @@
 import { clickSound, el, esc, go, modal, registerScreen, toast } from '../ui/dom.ts';
 import { Room, cleanCode, formatCode, friendlyError, type RoomSettings } from './room.ts';
 import { RaceSession, MODE_NAMES, type NetAdapter } from '../game/race.ts';
-import { COUNTRY_TRACKS, carDef, trackDef } from '../data/index.ts';
+import { RACE_TRACKS, carDef, trackDef } from '../data/index.ts';
 import { CLASS_ORDER, classAllowed, computeStats } from '../car/stats.ts';
 import { currentCar, loadKey, save, storeKey, updateSave } from '../save.ts';
 import { sfx } from '../audio/audio.ts';
@@ -53,7 +53,7 @@ function settingsForm(s: RoomSettings, onChange: (s: RoomSettings) => void): HTM
   const f = el('div', 'opciones-sala');
   const render = () => {
     f.innerHTML = `
-      <div class="opcion"><span>${t('Pista')}</span><select data-f="trackId">${COUNTRY_TRACKS.map(d => `<option value="${d.id}" ${d.id === s.trackId ? 'selected' : ''}>${d.flag} ${esc(d.country)} — ${esc(d.name)}</option>`).join('')}</select></div>
+      <div class="opcion"><span>${t('Pista')}</span><select data-f="trackId">${RACE_TRACKS.map(d => `<option value="${d.id}" ${d.id === s.trackId ? 'selected' : ''}>${d.flag} ${esc(d.country)} — ${esc(d.name)}</option>`).join('')}</select></div>
       <div class="opcion"><span>${t('Sentido')}</span><div class="segmento"><button data-rev="0" class="${s.reversed ? '' : 'activo'}">${t('Normal')}</button><button data-rev="1" class="${s.reversed ? 'activo' : ''}">${t('Invertido')}</button></div></div>
       <div class="opcion"><span>${t('Modo')}</span><select data-f="mode">${ONLINE_MODES.map(m => `<option value="${m}" ${m === s.mode ? 'selected' : ''}>${t(MODE_NAMES[m])}</option>`).join('')}</select></div>
       <div class="opcion"><span>${t('Vueltas')}</span><select data-f="laps">${[1, 2, 3, 4, 5].map(n => `<option ${n === s.laps ? 'selected' : ''}>${n}</option>`).join('')}</select></div>

@@ -122,6 +122,151 @@
     ]
   },
   {
+    "id": "ar2", "parent": "ar", "country": "Argentina", "flag": "🇦🇷", "lat": -34.6, "lon": -58.38,
+    "name": "Avenida del Obelisco",
+    "desc": "Final en Buenos Aires: la avenida más ancha del mundo, de noche, con el obelisco en el medio de la calle.",
+    "time": "night", "theme": "city", "shoulder": "asphalt", "wall": "concrete", "laps": 3,
+    "points": [
+      [0, 0, 0, 14, "asphalt"], [0, -120, 0], [0, -165, 0, 24], [0, -275, 0, 24], [0, -320, 0, 14],
+      [10, -400, 0], [60, -445, 0, 12], [160, -450, 0], [230, -405, 0], [240, -300, 1],
+      [250, -200, 1], [230, -110, 2], [260, -40, 2], [225, 30, 1], [150, 55, 0],
+      [70, 50, 0], [20, 30, 0]
+    ],
+    "props": [{ "type": "obelisco", "x": 0, "z": -220 }]
+  },
+  {
+    "id": "br2", "parent": "br", "country": "Brasil", "flag": "🇧🇷", "lat": -22.98, "lon": -43.25,
+    "name": "Subida do Morro",
+    "desc": "Final en la favela: calles empinadas entre casas de colores apiladas y placitas con casas en el medio.",
+    "time": "afternoon", "theme": "favela", "shoulder": "cobble", "wall": "concrete", "laps": 2,
+    "points": [
+      [0, 0, 0, 12, "asphalt"], [150, 0, 0], [220, -20, 2], [240, -70, 6, 12, "cobble"], [200, -100, 9],
+      [135, -100, 12, 12], [105, -100, 13, 21], [35, -100, 15, 21], [5, -100, 16, 12], [-30, -125, 18],
+      [-30, -165, 21], [10, -180, 23], [120, -172, 27], [190, -182, 30], [222, -222, 33],
+      [182, -252, 35], [100, -252, 37], [40, -247, 38], [-40, -240, 37], [-90, -200, 32],
+      [-105, -150, 26, 12, "asphalt"], [-115, -95, 20], [-120, -70, 17, 21], [-120, 5, 12, 21], [-112, 35, 8, 12],
+      [-60, 50, 3], [-30, 25, 1]
+    ],
+    "props": [{ "type": "casas", "x": 70, "z": -100 }, { "type": "casas", "x": -120, "z": -32 }],
+    "decor": [{ "type": "favela", "x": 60, "z": -175 }]
+  },
+  {
+    "id": "pt2", "parent": "pt", "country": "Portugal", "flag": "🇵🇹", "lat": 38.69, "lon": -9.22,
+    "name": "Torre do Rio",
+    "desc": "Final junto al río en Lisboa: una plaza con la torre de piedra en el medio y callecitas de adoquín.",
+    "time": "morning", "theme": "coast", "shoulder": "cobble", "wall": "concrete", "laps": 2,
+    "points": [
+      [0, 0, 1, 12, "asphalt"], [0, -60, 1], [-40, -100, 1, 12], [-40, -125, 1, 23], [-40, -195, 1, 23],
+      [-40, -222, 1, 12], [-20, -300, 2], [50, -340, 4], [140, -330, 6, 12, "cobble"], [200, -280, 7],
+      [190, -200, 7], [130, -170, 6], [120, -100, 5], [170, -50, 4, 12, "asphalt"], [160, 30, 3],
+      [90, 60, 2], [30, 40, 1]
+    ],
+    "props": [{ "type": "torre", "x": -40, "z": -160 }]
+  },
+  {
+    "id": "ca2", "parent": "ca", "country": "EE.UU. · California", "flag": "🇺🇸", "lat": 37.81, "lon": -122.48,
+    "name": "Puente de la Bahía",
+    "desc": "Final sobre el gran puente colgante rojo, entrando por el peaje y con la niebla de la mañana.",
+    "time": "morning", "theme": "coast", "shoulder": "asphalt", "wall": "rail", "laps": 2,
+    "points": [
+      [0, 60, 18, 13, "asphalt"], [0, 20, 19], [0, -15, 20, 24], [0, -75, 20, 24], [0, -105, 20, 13],
+      [0, -300, 20], [0, -455, 20], [30, -520, 18], [110, -550, 15], [200, -520, 12],
+      [240, -440, 10], [250, -350, 9], [300, -300, 10], [300, -240, 11], [240, -200, 12], [230, -140, 13], [170, -90, 15],
+      [150, -10, 16], [110, 60, 17], [50, 95, 18], [10, 95, 18]
+    ],
+    "props": [
+      { "type": "cabina", "x": -8, "z": -45 }, { "type": "cabina", "x": 0, "z": -45 }, { "type": "cabina", "x": 8, "z": -45 }
+    ],
+    "decor": [{ "type": "puente", "x": 0, "z": -115, "x2": 0, "z2": -445 }]
+  },
+  {
+    "id": "la2", "parent": "la", "country": "EE.UU. · Los Ángeles", "flag": "🇺🇸", "lat": 34.12, "lon": -118.3,
+    "name": "Observatorio de la Colina",
+    "desc": "Final de noche: camino de curvas que sube al observatorio de las cúpulas, rodeándolo con la ciudad abajo.",
+    "time": "night", "theme": "coast", "shoulder": "dirt", "wall": "rail", "laps": 2,
+    "points": [
+      [0, 0, 0, 12, "asphalt"], [120, -20, 4], [180, -80, 9], [150, -140, 13], [60, -150, 17],
+      [20, -200, 21], [60, -250, 25], [150, -262, 29], [200, -300, 32], [200, -335, 34, 12],
+      [200, -365, 35, 27], [200, -425, 35, 27], [200, -455, 35, 12], [240, -505, 33], [320, -492, 30],
+      [350, -420, 26], [330, -330, 22], [300, -230, 17], [290, -150, 12], [260, -60, 7],
+      [200, 10, 3], [120, 60, 1], [20, 70, 0], [-50, 40, 0]
+    ],
+    "props": [{ "type": "observatorio", "x": 200, "z": -395 }]
+  },
+  {
+    "id": "es2", "parent": "es", "country": "España", "flag": "🇪🇸", "lat": 41.4, "lon": 2.17,
+    "name": "Plaza de la Basílica",
+    "desc": "Final en Barcelona: calles anchas, una plaza con fuente frente a la basílica de las torres altísimas.",
+    "time": "afternoon", "theme": "city", "shoulder": "asphalt", "wall": "concrete", "laps": 2,
+    "points": [
+      [0, 0, 1, 13, "asphalt"], [0, -115, 1], [0, -150, 1, 23], [0, -210, 1, 23], [0, -245, 1, 13],
+      [10, -310, 1], [70, -340, 1], [200, -340, 2], [260, -300, 2], [270, -200, 2, 12, "cobble"],
+      [230, -140, 2], [150, -130, 2], [120, -70, 2, 13, "asphalt"], [160, -10, 1], [150, 60, 1],
+      [80, 80, 1], [20, 50, 1]
+    ],
+    "props": [{ "type": "fuente", "x": 0, "z": -180 }],
+    "decor": [{ "type": "basilica", "x": -62, "z": -180 }]
+  },
+  {
+    "id": "it2", "parent": "it", "country": "Italia", "flag": "🇮🇹", "lat": 41.89, "lon": 12.49,
+    "name": "Circo di Roma",
+    "desc": "Final en Roma: la recta pasa por adentro del coliseo, entre columnas caídas, y vuelve por adoquines.",
+    "time": "sunset", "theme": "village", "shoulder": "cobble", "wall": "concrete", "laps": 2,
+    "points": [
+      [0, 0, 2, 13, "asphalt"], [0, -120, 2], [0, -150, 2, 20, "cobble"], [0, -250, 2, 20], [0, -280, 2, 13, "asphalt"],
+      [20, -360, 3], [90, -400, 4], [180, -390, 5], [230, -330, 6], [220, -250, 6],
+      [260, -180, 6, 13, "cobble"], [230, -110, 5], [160, -90, 4], [140, -30, 3], [170, 40, 2, 13, "asphalt"],
+      [120, 90, 2], [40, 80, 2], [5, 40, 2]
+    ],
+    "props": [{ "type": "ruina", "x": -6, "z": -190 }, { "type": "ruina", "x": 7, "z": -214 }],
+    "decor": [{ "type": "coliseo", "x": 0, "z": -200 }]
+  },
+  {
+    "id": "ng2", "parent": "ng", "country": "Nigeria", "flag": "🇳🇬", "lat": 6.44, "lon": 3.44,
+    "name": "Puente de Lekki",
+    "desc": "Final en Lagos: el puente atirantado sobre la laguna, con el pilón en el medio de la calzada.",
+    "time": "sunset", "theme": "lagos", "shoulder": "dirt", "wall": "rail", "laps": 2,
+    "points": [
+      [0, 0, 4, 12, "asphalt"], [0, -55, 4], [0, -85, 4, 24], [0, -385, 4, 24], [0, -420, 4, 12],
+      [40, -500, 4], [130, -515, 4, 12, "dirt"], [200, -465, 3], [210, -370, 3], [260, -300, 3],
+      [250, -210, 3, 12, "asphalt"], [190, -160, 3], [200, -80, 3], [170, 0, 3], [100, 40, 3],
+      [30, 40, 4]
+    ],
+    "props": [{ "type": "pilon", "x": 0, "z": -235 }],
+    "decor": [{ "type": "puente_atirantado", "x": 0, "z": -100, "x2": 0, "z2": -370 }]
+  },
+  {
+    "id": "au2", "parent": "au", "country": "Australia", "flag": "🇦🇺", "lat": -33.86, "lon": 151.21,
+    "name": "Bahía de la Ópera",
+    "desc": "Final en Sídney: cruzás el puente de arco de acero y pasás junto al teatro de las velas blancas.",
+    "time": "sunset", "theme": "coast", "shoulder": "asphalt", "wall": "rail", "laps": 2,
+    "points": [
+      [0, 0, 3, 13, "asphalt"], [0, -100, 3], [0, -250, 3], [0, -400, 3], [30, -460, 3],
+      [110, -480, 3], [200, -440, 3, 13], [230, -385, 3, 13], [232, -355, 3, 22], [232, -300, 3, 22],
+      [228, -270, 3, 13], [215, -205, 3], [265, -160, 3], [265, -95, 3], [215, -50, 3],
+      [200, 10, 3], [140, 40, 3], [70, 45, 3], [20, 35, 3]
+    ],
+    "props": [{ "type": "macetero", "x": 232, "z": -328 }],
+    "decor": [{ "type": "puente_arco", "x": 0, "z": -120, "x2": 0, "z2": -380 }, { "type": "opera", "x": 292, "z": -330 }]
+  },
+  {
+    "id": "mx2", "parent": "mx", "country": "México", "flag": "🇲🇽", "lat": 20.68, "lon": -88.57,
+    "name": "Ciudad Maya",
+    "desc": "Final en la selva de Yucatán: la gran pirámide escalonada y un templo de columnas por donde pasás zigzagueando.",
+    "time": "morning", "theme": "jungle", "shoulder": "dirt", "wall": "rock", "laps": 2,
+    "points": [
+      [0, 0, 2, 12, "asphalt"], [0, -90, 2, 12, "cobble"], [0, -120, 2, 22], [0, -225, 2, 22], [0, -255, 2, 12, "dirt"],
+      [10, -330, 3], [80, -380, 4], [170, -360, 5], [210, -290, 5], [190, -200, 4, 12, "cobble"],
+      [230, -130, 4], [200, -60, 3, 12, "asphalt"], [130, -20, 2], [70, 40, 2], [20, 40, 2]
+    ],
+    "props": [
+      { "type": "columna", "x": -7, "z": -145 }, { "type": "columna", "x": 7, "z": -145 },
+      { "type": "columna", "x": -7, "z": -172 }, { "type": "columna", "x": 7, "z": -172 },
+      { "type": "columna", "x": -7, "z": -199 }, { "type": "columna", "x": 7, "z": -199 }
+    ],
+    "decor": [{ "type": "piramide", "x": -70, "z": -172 }]
+  },
+  {
     "id": "test", "country": "Pista de prueba", "flag": "🏁", "lat": 0, "lon": 0,
     "name": "Zona de pruebas",
     "desc": "Un circuito ancho y plano para practicar sin presión.",

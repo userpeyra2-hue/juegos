@@ -4,6 +4,7 @@ import { currentCar, save } from '../save.ts';
 import { carDef } from '../data/index.ts';
 import { computeStats } from '../car/stats.ts';
 import { startMusic } from '../audio/audio.ts';
+import { VERSION } from '../version.ts';
 
 registerScreen('menu', root => {
   const s = el('div', 'pantalla');
@@ -21,7 +22,8 @@ registerScreen('menu', root => {
       <button class="btn" data-go="controls">🎮 Controles</button>
       <button class="btn" data-go="options">⚙ Opciones</button>
     </div>
-    <div class="menu-pie"><span><b>${money(save.money)}</b></span><span translate="no">${esc(carDef(car.carId).name)} · <span class="clase clase-${st.cls}">${st.cls}</span> ${st.pi}</span></div>`);
+    <div class="menu-pie"><span><b>${money(save.money)}</b></span><span translate="no">${esc(carDef(car.carId).name)} · <span class="clase clase-${st.cls}">${st.cls}</span> ${st.pi}</span></div>
+    <div class="version" translate="no">versión: ${VERSION}</div>`);
   s.appendChild(ui);
   root.appendChild(s);
   const room = new Showroom(view, { offsetX: -2.6 });

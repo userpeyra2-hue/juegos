@@ -7,7 +7,7 @@ import { World } from '../render/world.ts';
 import { buildCar, type CarModel } from '../render/carmesh.ts';
 import { Particles, Skids } from '../render/effects.ts';
 import { environment, fit, getRenderer, shouldDraw } from '../render/renderer.ts';
-import { buildParams } from '../car/stats.ts';
+import { buildParams, computeStats } from '../car/stats.ts';
 import { carDef, CARS, engineDef, trackDef } from '../data/index.ts';
 import { createState, DT, driftLevel, engineRpm, NO_CONTROLS, stepCar, type CarState, type Controls, type VehicleParams } from '../physics/vehicle.ts';
 import { AIDriver, makeRivals } from './racers.ts';
@@ -197,11 +197,11 @@ export class RaceSession {
         this.addCar(p.id, p.name, p.car, p.slot, kind);
       }
     } else if (cfg.mode === 'race') {
-      // carrera contra 7 pilotos de la IA; el jugador larga en el medio de la grilla
-      const rivals = makeRivals(7, cfg.difficulty ?? 0.4);
-      const mySlot = 5;
+      // carrera contra 5 pilotos de la IA con autos parejos al tuyo; el jugador larga en el medio de la grilla
+      const rivals = makeRivals(5, cfg.difficulty ?? 0.4, computeStats(cfg.car).pi);
+      const mySlot = 3;
       let k = 0;
-      for (let slot = 0; slot < 8; slot++) {
+      for (let slot = 0; slot < 6; slot++) {
         if (slot === mySlot) { this.addCar('local', cfg.name, cfg.car, slot, 'local'); continue; }
         const r = rivals[k++];
         const car = this.addCar('ia' + k, r.name, r.car, slot, 'sim');
@@ -487,7 +487,7 @@ export class RaceSession {
   private respawn(car: SimCar) {
     const t = this.track, s = car.state;
     const i = s.hint;
-    const p = t.point(i, t.lineOff[i] * 0.5);
+    const p = t.point(i, t.clampFree(i, t.lineOff[i] * 0.5));
     Object.assign(s, createState(t, { ...p, heading: t.headingAt(i), i }));
     car.prev = { x: s.x, y: s.y, z: s.z, heading: s.heading };
   }
@@ -541,7 +541,7 @@ export class RaceSession {
     const s = this.me.state;
     const i = this.me.progress.lastCp;
     const t = this.track;
-    const p = t.point(i, 0);
+    const p = t.point(i, t.clampFree(i, 0));
     const fresh = createState(t, { ...p, heading: t.headingAt(i), i });
     Object.assign(s, fresh);
     this.me.prev = { x: s.x, y: s.y, z: s.z, heading: s.heading };
