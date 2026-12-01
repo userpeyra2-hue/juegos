@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#05061a"/>
+      <stop offset=".6" stop-color="#1a1060"/>
+      <stop offset="1" stop-color="#3b1a8a"/>
+    </linearGradient>
+    <linearGradient id="suelo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2d5bd7"/>
+      <stop offset="1" stop-color="#0a1440"/>
+    </linearGradient>
+    <filter id="brillo" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="oscuro" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".7"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="400" fill="url(#fondo)"/>
+  <!-- cuadrados de fondo -->
+  <g fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="2">
+    <rect x="20" y="40" width="70" height="70" transform="rotate(20 55 75)"/>
+    <rect x="190" y="70" width="90" height="90" transform="rotate(-15 235 115)"/>
+    <rect x="120" y="150" width="50" height="50" transform="rotate(40 145 175)"/>
+  </g>
+  <!-- ondas de pulso -->
+  <g fill="none" stroke="#ff6bd6" stroke-width="3" filter="url(#brillo)" opacity=".8">
+    <path d="M0 120 H60 L75 90 L90 150 L105 105 L115 120 H300"/>
+  </g>
+  <!-- suelo -->
+  <rect y="290" width="300" height="110" fill="url(#suelo)"/>
+  <rect y="288" width="300" height="4" fill="#bfe1ff" filter="url(#brillo)"/>
+  <!-- bloques y pinchos -->
+  <g stroke="#4dc3ff" stroke-width="3" fill="#0b1638">
+    <rect x="200" y="230" width="58" height="58"/>
+    <rect x="258" y="230" width="58" height="58"/>
+    <rect x="258" y="172" width="58" height="58"/>
+  </g>
+  <g fill="#0d1220" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+    <path d="M110 288 L135 238 L160 288Z"/>
+    <path d="M160 288 L185 238 L210 288Z" transform="translate(-10 0)"/>
+  </g>
+  <!-- trayectoria del salto -->
+  <path d="M30 262 Q120 90 205 205" fill="none" stroke="#5dff8a" stroke-width="3" stroke-dasharray="4 10" stroke-linecap="round" opacity=".7"/>
+  <!-- cubo -->
+  <g transform="translate(118 140) rotate(35)" filter="url(#brillo)">
+    <rect x="-28" y="-28" width="56" height="56" fill="#5dff8a" stroke="#0a0f1a" stroke-width="4"/>
+    <rect x="-14" y="-14" width="28" height="28" fill="#4dc3ff" stroke="#0a0f1a" stroke-width="3"/>
+  </g>
+  <!-- orbe -->
+  <circle cx="60" cy="200" r="13" fill="#ffe14d" filter="url(#brillo)"/>
+  <circle cx="60" cy="200" r="21" fill="none" stroke="#ffe14d" stroke-opacity=".6" stroke-width="2"/>
+  <rect width="300" height="400" fill="url(#oscuro)"/>
+  <text x="150" y="350" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="56"
+        fill="#fff" stroke="#1a1060" stroke-width="9" paint-order="stroke" letter-spacing="3">PULSO</text>
+  <text x="150" y="385" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="30"
+        fill="#5dff8a" stroke="#0a1440" stroke-width="7" paint-order="stroke" letter-spacing="10">NEÓN</text>
+</svg>

@@ -17,6 +17,14 @@
 
 const JUEGOS = [
   {
+    id: 'pulso',
+    titulo: 'Pulso Neón',
+    categoria: 'Ritmo',
+    portada: 'juegos/pulso/portada.svg',
+    color: '#5dff8a',
+    fecha: '2026-12-01',
+  },
+  {
     id: 'serpiente',
     titulo: 'Serpiente',
     categoria: 'Arcade',

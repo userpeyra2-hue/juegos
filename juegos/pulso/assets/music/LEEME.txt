@@ -1,0 +1,3 @@
+Pon aquí tus archivos de música libres de derechos (.mp3, .ogg, .wav).
+En el editor: Configuración > Música > "Archivo propio" y escribe el nombre del archivo, por ejemplo: mi-cancion.mp3
+No subas canciones de terceros sin permiso.

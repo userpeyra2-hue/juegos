@@ -1,0 +1,27 @@
+{
+  "name": "pulso-neon",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Juego de plataformas rítmico de auto-scroll con editor y multijugador P2P.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "levels": "node tools/build-levels.ts",
+    "server": "node server/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0",
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.5.0"
+  },
+  "dependencies": {
+    "ws": "^8.18.0",
+    "zod": "^3.25.0"
+  }
+}
