@@ -1,0 +1,31 @@
+{
+  "frontBumper": ["Original", "Labio deportivo", "Aero agresivo"],
+  "rearBumper": ["Original", "Difusor", "Pista"],
+  "skirts": ["Ninguno", "Faldón fino", "Faldón ancho"],
+  "spoiler": ["Ninguno", "Colita (ducktail)", "Ala GT", "Cuello de cisne", "Ala alta"],
+  "hood": ["Original", "Con tomas de aire", "Fibra de carbono"],
+  "wheels": ["Cinco rayos", "Malla", "Turbina", "Plato hondo", "Seis rayos", "Rayos finos", "Tres rayos", "Ocho rayos", "Hexagonal", "Disco"],
+  "finishes": { "matte": "Mate", "gloss": "Brillante", "metallic": "Metalizado", "pearl": "Perlado" },
+  "decals": ["Franja", "Doble franja", "Número", "Estrella", "Círculo", "Llamas", "Rayo", "Chevrón", "Triángulos", "Ola", "Texto"],
+  "tires": {
+    "street": { "name": "Calle", "price": 0, "desc": "Equilibrado en todo, sin destacar en nada.",
+      "grip": { "asphalt": 1.0, "wet": 0.95, "cobble": 1.0, "dirt": 0.92, "gravel": 0.9, "sand": 0.88, "grass": 0.92 }, "falloff": 0.72 },
+    "semislick": { "name": "Semi-slick", "price": 4000, "desc": "Muchísimo agarre en asfalto seco. Malo en mojado y tierra.",
+      "grip": { "asphalt": 1.2, "wet": 0.78, "cobble": 1.05, "dirt": 0.74, "gravel": 0.7, "sand": 0.66, "grass": 0.7 }, "falloff": 0.66 },
+    "drift": { "name": "Drift", "price": 3000, "desc": "Pierde agarre suave y progresivo: los derrapes largos son fáciles de sostener.",
+      "grip": { "asphalt": 1.04, "wet": 0.9, "cobble": 1.0, "dirt": 0.9, "gravel": 0.88, "sand": 0.86, "grass": 0.9 }, "falloff": 0.86 },
+    "dirt": { "name": "Tierra", "price": 3500, "desc": "Tacos para tierra, ripio y arena. En asfalto se queda corto.",
+      "grip": { "asphalt": 0.86, "wet": 0.86, "cobble": 0.92, "dirt": 1.24, "gravel": 1.24, "sand": 1.2, "grass": 1.15 }, "falloff": 0.8 }
+  },
+  "upgrades": {
+    "turbo": { "name": "Turbo", "base": 2500, "desc": "Más presión de turbo: más potencia (y un poco más de lag)." },
+    "exhaust": { "name": "Escape", "base": 1200, "desc": "Escape libre: algo más de potencia y más sonido." },
+    "intake": { "name": "Admisión", "base": 1000, "desc": "Filtro y toberas: un poco más de potencia." },
+    "ecu": { "name": "ECU", "base": 1800, "desc": "Reprogramación: más potencia y corte de inyección más alto." },
+    "gearbox": { "name": "Caja de cambios", "base": 1500, "desc": "Cambios más rápidos." },
+    "diff": { "name": "Diferencial", "base": 1600, "desc": "Autoblocante con más rango de bloqueo." },
+    "brakes": { "name": "Frenos", "base": 1100, "desc": "Más potencia de frenado." },
+    "suspension": { "name": "Suspensión", "base": 1700, "desc": "Menos rolido y algo más de agarre." },
+    "weight": { "name": "Reducción de peso", "base": 2000, "desc": "Saca peso: 4% menos por nivel." }
+  }
+}

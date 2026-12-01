@@ -1,0 +1,47 @@
+[
+  {
+    "id": "i4t", "name": "I4 Turbo",
+    "desc": "Liviano y con mucho empuje arriba. Muy bueno en asfalto, pero tiene turbo-lag.",
+    "price": 6000, "mass": 135, "idle": 900, "redline": 7800, "inertia": 0.16,
+    "curve": [[800, 115], [2500, 165], [4000, 195], [5500, 205], [7000, 188], [7800, 165]],
+    "turbo": { "boost": 0.5, "lag": 0.75 }, "electric": null,
+    "surface": { "asphalt": 1.08, "wet": 1.0, "cobble": 1.0, "dirt": 0.92, "gravel": 0.9, "sand": 0.86, "grass": 0.9 },
+    "sound": { "kind": "i4", "cylinders": 4 }
+  },
+  {
+    "id": "v6", "name": "V6 Atmosférico",
+    "desc": "Curva lineal y predecible. Equilibrado en cualquier terreno.",
+    "price": 8000, "mass": 165, "idle": 800, "redline": 7200, "inertia": 0.2,
+    "curve": [[800, 225], [2500, 275], [4000, 305], [5500, 315], [6500, 298], [7200, 270]],
+    "turbo": null, "electric": null,
+    "surface": { "asphalt": 1.0, "wet": 1.0, "cobble": 1.0, "dirt": 1.0, "gravel": 1.0, "sand": 1.0, "grass": 1.0 },
+    "sound": { "kind": "v6", "cylinders": 6 }
+  },
+  {
+    "id": "v8", "name": "V8 Gran Cilindrada",
+    "desc": "Torque enorme desde abajo. Ideal para tierra y ripio, pero pesado.",
+    "price": 12000, "mass": 225, "idle": 700, "redline": 6800, "inertia": 0.28,
+    "curve": [[700, 410], [2000, 480], [3200, 520], [4500, 505], [5800, 455], [6800, 395]],
+    "turbo": null, "electric": null,
+    "surface": { "asphalt": 0.97, "wet": 0.95, "cobble": 1.0, "dirt": 1.12, "gravel": 1.12, "sand": 1.08, "grass": 1.05 },
+    "sound": { "kind": "v8", "cylinders": 8 }
+  },
+  {
+    "id": "rotary", "name": "Rotativo",
+    "desc": "Revoluciona altísimo y pesa poco. El mejor en asfalto liso, el peor en tierra.",
+    "price": 14000, "mass": 105, "idle": 1100, "redline": 9300, "inertia": 0.12,
+    "curve": [[1000, 105], [3000, 158], [5000, 192], [7000, 212], [8500, 204], [9300, 186]],
+    "turbo": null, "electric": null,
+    "surface": { "asphalt": 1.13, "wet": 1.0, "cobble": 0.95, "dirt": 0.82, "gravel": 0.8, "sand": 0.78, "grass": 0.84 },
+    "sound": { "kind": "rotary", "cylinders": 2 }
+  },
+  {
+    "id": "electric", "name": "Eléctrico",
+    "desc": "Torque instantáneo y sin cambios. Rinde bien en superficies mixtas, pero pierde potencia si se recalienta.",
+    "price": 20000, "mass": 270, "idle": 0, "redline": 14000, "inertia": 0.08,
+    "curve": [[0, 430], [6500, 430], [9500, 305], [14000, 190]],
+    "turbo": null, "electric": { "heatPerKw": 0.0042, "cool": 1.6, "maxTemp": 100 },
+    "surface": { "asphalt": 1.0, "wet": 1.06, "cobble": 1.05, "dirt": 1.06, "gravel": 1.04, "sand": 1.0, "grass": 1.05 },
+    "sound": { "kind": "electric", "cylinders": 0 }
+  }
+]

@@ -20,7 +20,7 @@
       'Volver': 'Back', 'Favorito': 'Favorite', 'Pantalla completa': 'Fullscreen', 'Idioma': 'Language',
       'Mis Juegos': 'My Games',
       // Categorías y juegos
-      'Arcade': 'Arcade', 'Puzle': 'Puzzle', 'Ritmo': 'Rhythm',
+      'Arcade': 'Arcade', 'Puzle': 'Puzzle', 'Ritmo': 'Rhythm', 'Carreras': 'Racing',
       'Serpiente': 'Snake', 'Memoria': 'Memory',
       // Serpiente
       'Puntos': 'Score', 'Récord': 'Best', 'Jugar': 'Play', 'Reiniciar': 'Restart', 'Jugar otra vez': 'Play again',

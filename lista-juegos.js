@@ -18,6 +18,14 @@
 
 const JUEGOS = [
   {
+    id: 'derrape',
+    titulo: 'Derrape',
+    categoria: 'Carreras',
+    portada: 'juegos/derrape/portada.svg',
+    color: '#ff3b6b',
+    fecha: '2026-12-01',
+  },
+  {
     id: 'pulso',
     titulo: 'Pulso Neón',
     categoria: 'Ritmo',

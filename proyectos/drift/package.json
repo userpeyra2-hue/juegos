@@ -1,0 +1,25 @@
+{
+  "name": "derrape-sur",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Juego de drift 3D low-poly en el navegador (Three.js), con garage, 10 pistas y online P2P.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.5",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,114 @@
+[
+  {
+    "id": "hibiki",
+    "name": "Hibiki R2",
+    "desc": "Coupé compacta de los 90. Liviana y equilibrada: la ideal para aprender a derrapar.",
+    "price": 0,
+    "mass": 960, "weightFront": 0.53, "grip": 1.0, "steerAngle": 50,
+    "wheelbase": 2.45, "track": 1.46, "cgHeight": 0.48, "wheelRadius": 0.31,
+    "engine": "i4t", "engineTune": 0.75, "enginePos": -1,
+    "gears": [3.5, 2.15, 1.5, 1.15, 0.92, 0.76], "finalDrive": 4.1, "dragCoef": 0.36,
+    "color": "#e8e4da",
+    "body": {
+      "length": 4.25, "width": 1.7, "height": 1.3,
+      "profile": [[0, 0.28], [0, 0.72], [0.04, 0.88], [0.3, 1], [0.78, 1], [0.97, 0.96], [1, 0.75], [1, 0.28]],
+      "cabin": [0.3, 0.45, 0.7, 0.86], "cabinWidth": 0.86, "doors": 2
+    }
+  },
+  {
+    "id": "ostwerk",
+    "name": "Ostwerk S4",
+    "desc": "Sedán deportivo de cuatro puertas. Pesado y estable, con muchísimo torque.",
+    "price": 18000,
+    "mass": 1300, "weightFront": 0.52, "grip": 1.05, "steerAngle": 46,
+    "wheelbase": 2.85, "track": 1.56, "cgHeight": 0.52, "wheelRadius": 0.33,
+    "engine": "v6", "engineTune": 1.3, "enginePos": -1,
+    "gears": [3.9, 2.3, 1.6, 1.2, 0.95, 0.78], "finalDrive": 3.6, "dragCoef": 0.32,
+    "color": "#2b3a55",
+    "body": {
+      "length": 4.75, "width": 1.84, "height": 1.42,
+      "profile": [[0, 0.3], [0, 0.74], [0.03, 0.9], [0.28, 1], [0.86, 1], [0.98, 0.95], [1, 0.75], [1, 0.3]],
+      "cabin": [0.27, 0.4, 0.7, 0.84], "cabinWidth": 0.88, "doors": 4
+    }
+  },
+  {
+    "id": "rampart",
+    "name": "Rampart 68",
+    "desc": "Muscle car con un V8 enorme. Potencia brutal y muy poco agarre: hay que domarlo.",
+    "price": 26000,
+    "mass": 1300, "weightFront": 0.56, "grip": 0.86, "steerAngle": 44,
+    "wheelbase": 2.75, "track": 1.58, "cgHeight": 0.55, "wheelRadius": 0.34,
+    "engine": "v8", "engineTune": 1.2, "enginePos": -1,
+    "gears": [2.9, 1.9, 1.4, 1.0, 0.8], "finalDrive": 3.7, "dragCoef": 0.4,
+    "color": "#c22a1c",
+    "body": {
+      "length": 4.8, "width": 1.9, "height": 1.34,
+      "profile": [[0, 0.3], [0, 0.82], [0.02, 0.94], [0.36, 1], [0.86, 1], [0.99, 0.97], [1, 0.8], [1, 0.3]],
+      "cabin": [0.36, 0.5, 0.66, 0.86], "cabinWidth": 0.84, "doors": 2
+    }
+  },
+  {
+    "id": "volette",
+    "name": "Volette RS",
+    "desc": "Hatchback europeo convertido a tracción trasera. Muy ágil, aunque con poca potencia.",
+    "price": 12000,
+    "mass": 860, "weightFront": 0.55, "grip": 1.02, "steerAngle": 52,
+    "wheelbase": 2.42, "track": 1.45, "cgHeight": 0.5, "wheelRadius": 0.3,
+    "engine": "i4t", "engineTune": 0.62, "enginePos": -1,
+    "gears": [3.6, 2.2, 1.55, 1.2, 0.97, 0.8], "finalDrive": 4.3, "dragCoef": 0.35,
+    "color": "#f2c230",
+    "body": {
+      "length": 3.95, "width": 1.72, "height": 1.42,
+      "profile": [[0, 0.3], [0, 0.72], [0.04, 0.88], [0.27, 1], [0.97, 1], [1, 0.92], [1, 0.3]],
+      "cabin": [0.27, 0.42, 0.88, 0.97], "cabinWidth": 0.88, "doors": 2
+    }
+  },
+  {
+    "id": "kumo",
+    "name": "Kumo SR",
+    "desc": "Fastback japonés con motor rotativo. Muy liviano y revoluciona altísimo.",
+    "price": 32000,
+    "mass": 930, "weightFront": 0.5, "grip": 1.06, "steerAngle": 50,
+    "wheelbase": 2.43, "track": 1.48, "cgHeight": 0.45, "wheelRadius": 0.31,
+    "engine": "rotary", "engineTune": 1.0, "enginePos": -1,
+    "gears": [3.5, 2.2, 1.55, 1.2, 0.98, 0.82], "finalDrive": 4.3, "dragCoef": 0.31,
+    "color": "#2fa86b",
+    "body": {
+      "length": 4.3, "width": 1.76, "height": 1.24,
+      "profile": [[0, 0.26], [0, 0.66], [0.05, 0.84], [0.32, 1], [0.9, 1], [0.99, 0.97], [1, 0.72], [1, 0.26]],
+      "cabin": [0.33, 0.48, 0.6, 0.93], "cabinWidth": 0.84, "doors": 2
+    }
+  },
+  {
+    "id": "dingo",
+    "name": "Dingo Ute",
+    "desc": "Pickup con caja, pesada y robusta. En tierra y ripio se siente como en casa.",
+    "price": 22000,
+    "mass": 1450, "weightFront": 0.55, "grip": 0.98, "steerAngle": 44,
+    "wheelbase": 3.0, "track": 1.6, "cgHeight": 0.62, "wheelRadius": 0.35,
+    "engine": "v8", "engineTune": 1.05, "enginePos": -1,
+    "gears": [3.2, 2.0, 1.45, 1.05, 0.84], "finalDrive": 3.9, "dragCoef": 0.42,
+    "color": "#d96a1d",
+    "body": {
+      "length": 5.0, "width": 1.9, "height": 1.5,
+      "profile": [[0, 0.32], [0, 0.78], [0.03, 0.92], [0.3, 1], [1, 1], [1, 0.32]],
+      "cabin": [0.3, 0.42, 0.55, 0.6], "cabinWidth": 0.9, "doors": 2, "bed": true
+    }
+  },
+  {
+    "id": "fulgore",
+    "name": "Fulgore M1",
+    "desc": "Superdeportivo de motor central. El más caro y el más rápido... y el más difícil de controlar.",
+    "price": 90000,
+    "mass": 1080, "weightFront": 0.42, "grip": 1.15, "steerAngle": 42,
+    "wheelbase": 2.65, "track": 1.64, "cgHeight": 0.42, "wheelRadius": 0.34,
+    "engine": "v8", "engineTune": 1.65, "enginePos": 1,
+    "gears": [3.1, 2.1, 1.6, 1.28, 1.05, 0.88, 0.75], "finalDrive": 3.6, "dragCoef": 0.3,
+    "color": "#7b2fd6",
+    "body": {
+      "length": 4.55, "width": 1.98, "height": 1.14,
+      "profile": [[0, 0.24], [0, 0.6], [0.06, 0.76], [0.3, 0.9], [0.42, 1], [0.95, 1], [1, 0.9], [1, 0.24]],
+      "cabin": [0.26, 0.42, 0.55, 0.78], "cabinWidth": 0.78, "doors": 2
+    }
+  }
+]

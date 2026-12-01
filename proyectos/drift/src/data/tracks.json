@@ -1,0 +1,134 @@
+[
+  {
+    "id": "ar", "country": "Argentina", "flag": "🇦🇷", "lat": -32.9, "lon": -68.8,
+    "name": "Paso de los Cóndores",
+    "desc": "Camino de montaña en la precordillera: ripio, asfalto viejo y horquillas que trepan la ladera.",
+    "time": "afternoon", "theme": "andes", "shoulder": "gravel", "wall": "rock", "laps": 2,
+    "points": [
+      [0, 0, 0, 10, "asphalt"], [0, -110, 2], [25, -185, 5], [90, -215, 9, 10, "gravel"], [180, -200, 13],
+      [285, -185, 17], [325, -205, 19], [318, -248, 21], [270, -262, 23], [195, -268, 26],
+      [160, -290, 28], [170, -322, 30], [230, -335, 33, 10, "asphalt"], [330, -340, 37], [400, -320, 40],
+      [440, -260, 38], [455, -160, 32, 11, "gravel"], [430, -60, 24], [380, 20, 16], [300, 60, 10, 10, "asphalt"],
+      [180, 70, 6], [80, 60, 3], [20, 40, 1]
+    ]
+  },
+  {
+    "id": "br", "country": "Brasil", "flag": "🇧🇷", "lat": -22.9, "lon": -43.2,
+    "name": "Circuito da Orla",
+    "desc": "Circuito urbano frente al mar, con subidas empinadas y las favelas de fondo.",
+    "time": "noon", "theme": "favela", "shoulder": "cobble", "wall": "concrete", "laps": 3,
+    "points": [
+      [-150, 0, 0, 12, "asphalt"], [0, 5, 0], [150, 0, 0], [250, -5, 0], [295, -35, 3],
+      [305, -110, 14, 10, "cobble"], [290, -185, 24], [240, -225, 27], [150, -225, 26, 11, "asphalt"], [80, -195, 22],
+      [70, -150, 18], [110, -120, 15], [90, -80, 10], [20, -65, 7], [-70, -90, 6],
+      [-170, -95, 4], [-235, -60, 2], [-230, -15, 0]
+    ]
+  },
+  {
+    "id": "pt", "country": "Portugal", "flag": "🇵🇹", "lat": 41.2, "lon": -8.3,
+    "name": "Rota dos Eucaliptos",
+    "desc": "Tramo de rally entre bosques de eucaliptos: tierra suelta y adoquín en la aldea.",
+    "time": "morning", "theme": "forest", "shoulder": "grass", "wall": "fence", "laps": 2,
+    "points": [
+      [0, 60, 0, 9, "dirt"], [0, -40, 1], [40, -100, 3], [40, -170, 5], [-20, -230, 8],
+      [-20, -300, 11, 9, "cobble"], [40, -345, 12], [130, -340, 11], [170, -280, 9, 9, "dirt"], [230, -235, 8],
+      [305, -250, 9], [365, -200, 7], [355, -120, 5], [295, -70, 4], [255, 0, 3],
+      [285, 80, 2], [225, 145, 1, 9, "cobble"], [130, 150, 0], [60, 120, 0, 9, "dirt"]
+    ]
+  },
+  {
+    "id": "ca", "country": "EE.UU. · California", "flag": "🇺🇸", "lat": 36.3, "lon": -121.9,
+    "name": "Mirador del Pacífico",
+    "desc": "Paso de montaña costero, con horquillas al borde de los acantilados y el mar abajo.",
+    "time": "noon", "theme": "coast", "shoulder": "dirt", "wall": "rail", "laps": 2,
+    "points": [
+      [0, 0, 30, 10, "asphalt"], [0, -120, 34], [-20, -230, 40], [10, -330, 44], [70, -380, 46],
+      [150, -370, 48], [220, -330, 52], [240, -272, 55], [330, -262, 58], [362, -232, 60],
+      [330, -203, 62], [250, -195, 64], [214, -168, 65], [240, -138, 64], [340, -130, 60],
+      [385, -60, 52], [345, 30, 42], [240, 70, 35], [120, 62, 31], [40, 40, 30]
+    ]
+  },
+  {
+    "id": "la", "country": "EE.UU. · Los Ángeles", "flag": "🇺🇸", "lat": 34.05, "lon": -118.25,
+    "name": "Ciudad de Neón",
+    "desc": "La ciudad de noche: autopista elevada, centro, un estacionamiento enorme y el puerto industrial.",
+    "time": "night", "theme": "city", "shoulder": "asphalt", "wall": "concrete", "laps": 2,
+    "points": [
+      [0, 0, 6, 14, "asphalt"], [200, -20, 8], [380, -80, 10], [480, -200, 10], [470, -330, 8],
+      [400, -390, 4, 11], [300, -390, 2], [260, -350, 2], [260, -270, 2], [200, -240, 2, 30],
+      [120, -240, 2], [60, -270, 2], [0, -262, 2, 12], [-60, -220, 1, 12, "wet"], [-80, -150, 1],
+      [-140, -120, 1], [-150, -60, 1], [-90, -25, 2, 14, "asphalt"]
+    ]
+  },
+  {
+    "id": "es", "country": "España", "flag": "🇪🇸", "lat": 36.7, "lon": -5.2,
+    "name": "Pueblo Blanco",
+    "desc": "Calles angostas de adoquín entre casas blancas y un tramo rápido por la sierra.",
+    "time": "afternoon", "theme": "village", "shoulder": "dirt", "wall": "concrete", "laps": 2,
+    "points": [
+      [0, 0, 10, 10, "asphalt"], [100, -30, 14], [180, -100, 20], [190, -190, 24], [140, -250, 27],
+      [60, -260, 28, 8, "cobble"], [20, -228, 28], [-20, -262, 29], [-60, -228, 29], [-100, -252, 30],
+      [-135, -210, 28, 14], [-122, -160, 26, 8], [-160, -120, 24], [-140, -70, 20, 10, "asphalt"], [-180, -10, 16],
+      [-150, 60, 12], [-80, 70, 10]
+    ]
+  },
+  {
+    "id": "it", "country": "Italia", "flag": "🇮🇹", "lat": 46.5, "lon": 10.4,
+    "name": "Passo delle Aquile",
+    "desc": "Puerto de montaña alpino con curvas en zigzag, de atardecer.",
+    "time": "sunset", "theme": "alps", "shoulder": "grass", "wall": "rail", "laps": 2,
+    "points": [
+      [30, 30, 0, 9, "asphalt"], [150, 30, 2], [187, 2, 4], [150, -25, 6], [30, -25, 9],
+      [-7, -52, 11], [30, -80, 13], [150, -80, 16], [187, -107, 18], [150, -135, 20],
+      [30, -135, 23], [-7, -162, 25], [30, -190, 27], [170, -195, 29], [260, -200, 31],
+      [330, -150, 30], [360, -60, 24], [340, 40, 16], [280, 110, 8], [180, 130, 4],
+      [60, 110, 1], [0, 70, 0]
+    ]
+  },
+  {
+    "id": "ng", "country": "Nigeria", "flag": "🇳🇬", "lat": 6.5, "lon": 3.4,
+    "name": "Circuito de la Laguna",
+    "desc": "Por Lagos: avenida junto a la laguna, tierra roja y calles de mercado.",
+    "time": "afternoon", "theme": "lagos", "shoulder": "dirt", "wall": "tires", "laps": 2,
+    "points": [
+      [0, 0, 2, 11, "asphalt"], [150, 0, 2], [280, -10, 2], [340, -60, 3, 11, "dirt"], [330, -140, 5],
+      [270, -180, 6], [200, -160, 6, 9, "asphalt"], [150, -200, 6], [160, -260, 6], [100, -300, 6],
+      [20, -280, 6], [-20, -230, 5, 10, "dirt"], [-80, -210, 4], [-120, -150, 3], [-100, -80, 2],
+      [-60, -30, 2, 11, "asphalt"]
+    ]
+  },
+  {
+    "id": "au", "country": "Australia", "flag": "🇦🇺", "lat": -23.7, "lon": 133.9,
+    "name": "Polvo Rojo",
+    "desc": "Outback: tierra roja, una recta eterna y un sector técnico de arena.",
+    "time": "noon", "theme": "outback", "shoulder": "sand", "wall": "tires", "laps": 2,
+    "points": [
+      [0, 0, 0, 12, "dirt"], [300, 0, 0], [600, 10, 1], [700, -40, 2], [720, -130, 3, 11, "sand"],
+      [670, -180, 3], [690, -240, 4], [630, -290, 4], [560, -250, 3], [500, -300, 3],
+      [430, -260, 2, 12, "dirt"], [300, -230, 2], [150, -200, 1, 12, "gravel"], [40, -160, 1], [-60, -110, 0],
+      [-80, -40, 0, 12, "dirt"]
+    ]
+  },
+  {
+    "id": "mx", "country": "México", "flag": "🇲🇽", "lat": 23.6, "lon": -100.9,
+    "name": "Cañón del Sol",
+    "desc": "Camino por el desierto entre cañones, hasta un pueblo colonial.",
+    "time": "dawn", "theme": "canyon", "shoulder": "sand", "wall": "rock", "laps": 2,
+    "points": [
+      [0, 0, 5, 10, "asphalt"], [0, -150, 8], [-40, -260, 12, 10, "gravel"], [10, -340, 15], [-30, -420, 18],
+      [20, -500, 20], [110, -520, 20, 10, "sand"], [190, -470, 18], [230, -380, 16, 10, "asphalt"], [200, -300, 14],
+      [240, -230, 12, 8, "cobble"], [300, -220, 12], [310, -160, 12], [260, -120, 12], [250, -60, 10, 10, "asphalt"],
+      [200, 10, 8], [110, 40, 6], [40, 40, 5]
+    ]
+  },
+  {
+    "id": "test", "country": "Pista de prueba", "flag": "🏁", "lat": 0, "lon": 0,
+    "name": "Zona de pruebas",
+    "desc": "Un circuito ancho y plano para practicar sin presión.",
+    "time": "noon", "theme": "test", "shoulder": "asphalt", "wall": "tires", "laps": 3,
+    "points": [
+      [0, 0, 0, 34, "asphalt"], [150, 0, 0], [230, -60, 0], [210, -170, 0], [110, -210, 0],
+      [-20, -180, 0, 34, "wet"], [-80, -90, 0, 34, "asphalt"]
+    ]
+  }
+]
