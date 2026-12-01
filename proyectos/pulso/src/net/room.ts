@@ -4,12 +4,14 @@ import type { LevelData, Mode, PlayerState } from '../engine/types.ts';
 import { OFFICIAL } from '../level/official.ts';
 import { parseLevel, sha256 } from '../level/schema.ts';
 import { profile } from '../storage.ts';
-import { PeerLink } from './peer.ts';
+import Peer, { type DataConnection } from 'peerjs';
+import { openPeer, PeerLink, roomPeerId, type PeerError } from './peer.ts';
 import { DEFAULT_ROOM, MODE_CODE, type LevelOffer, type Msg, type NetState, type PlayerInfo, type RoomSettings } from './protocol.ts';
-import type { Signaling } from './signaling.ts';
 import type { Ghost } from '../game/session.ts';
 
 const CHUNK = 12000;
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => ALPHABET[b % ALPHABET.length]).join('');
 
 export interface RoomLevel { data: LevelData; official: string | null; json: string; hash: string }
 
@@ -17,9 +19,9 @@ interface GhostBuf { ghost: Ghost; prev: NetState | null; cur: NetState | null; 
 
 export class Room {
   readonly isHost: boolean;
-  readonly sig: Signaling;
+  readonly peer: Peer;
   readonly me: string;
-  code = '';
+  readonly code: string;
   hostId = '';
   settings: RoomSettings = { ...DEFAULT_ROOM };
   players = new Map<string, PlayerInfo>();
@@ -32,7 +34,6 @@ export class Room {
   private offer: LevelOffer | null = null;
   private pingTimer = 0;
   private closed = false;
-  private offs: (() => void)[] = [];
 
   // Eventos para la interfaz
   onChange: (() => void) | null = null;
@@ -42,13 +43,11 @@ export class Room {
   onLobby: (() => void) | null = null;
   onClosed: ((reason: string) => void) | null = null;
 
-  private constructor(sig: Signaling, isHost: boolean) {
-    this.sig = sig;
+  private constructor(peer: Peer, isHost: boolean, code: string) {
+    this.peer = peer;
     this.isHost = isHost;
-    this.me = sig.id;
-    this.offs.push(sig.on('room-closed', () => this.close('El host cerró la sala.')));
-    this.offs.push(sig.on('kicked', () => this.close('El host te echó de la sala.')));
-    sig.onClose = () => this.close('Se perdió la conexión con el servidor de lobby.');
+    this.me = peer.id;
+    this.code = code;
   }
 
   private myInfo(): PlayerInfo {
@@ -59,17 +58,27 @@ export class Room {
   }
 
   // =================== HOST ===================
-  static async host(sig: Signaling, settings: RoomSettings, level: RoomLevel): Promise<Room> {
-    const r = new Room(sig, true);
+  /** Crea la sala: el código de 6 letras es la dirección del host en PeerJS. */
+  static async host(settings: RoomSettings, level: RoomLevel): Promise<Room> {
+    let peer: Peer | null = null;
+    let code = '';
+    for (let i = 0; i < 5 && !peer; i++) {
+      code = newCode();
+      try {
+        peer = await openPeer(roomPeerId(code));
+      } catch (e) {
+        if ((e as PeerError).type !== 'unavailable-id') throw friendlyError(e);
+      }
+    }
+    if (!peer) throw new Error('No se pudo crear la sala. Inténtalo de nuevo.');
+    const r = new Room(peer, true, code);
     r.settings = { ...settings };
     r.level = level;
-    r.hostId = sig.id;
+    r.hostId = peer.id;
     r.players.set(r.me, r.myInfo());
-    sig.send({ t: 'create', name: settings.name, level: level.data.meta.name, max: settings.maxPlayers, public: settings.isPublic, password: settings.password });
-    const res = await sig.wait('created');
-    r.code = String(res.code);
-    r.offs.push(sig.on('peer-join', m => r.acceptPeer(String(m.peer))));
-    r.offs.push(sig.on('peer-leave', m => r.dropPeer(String(m.peer))));
+    peer.on('connection', conn => r.acceptConnection(conn));
+    // Si se corta la conexión con el servicio, reconectar para que puedan seguir entrando
+    peer.on('disconnected', () => { if (!r.closed) peer!.reconnect(); });
     r.pingTimer = window.setInterval(() => r.pingAll(), 2000);
     await r.prepareOffer();
     return r;
@@ -82,12 +91,16 @@ export class Room {
     this.offer = { official: lv.official ?? undefined, hash: lv.hash, size: lv.json.length, chunks: this.chunks.length, name: lv.data.meta.name };
   }
 
-  private acceptPeer(peer: string) {
-    if (this.players.size >= this.settings.maxPlayers) { this.sig.send({ t: 'kick', peer }); return; }
-    const link = new PeerLink(this.sig, peer, true);
-    this.links.set(peer, link);
-    link.onMessage = m => this.hostHandle(peer, m);
-    link.onClose = () => this.dropPeer(peer);
+  private acceptConnection(conn: DataConnection) {
+    const peerId = conn.peer;
+    let link = this.links.get(peerId);
+    if (!link) {
+      link = new PeerLink(peerId);
+      this.links.set(peerId, link);
+      link.onMessage = m => this.hostHandle(peerId, m);
+      link.onClose = () => this.dropPeer(peerId);
+    }
+    link.attach(conn);
   }
 
   private dropPeer(peer: string) {
@@ -101,7 +114,6 @@ export class Room {
     if (p) this.broadcastSys(`${p.name} salió de la sala.`);
     this.syncPlayers();
   }
-
   private sendLevel(link: PeerLink) {
     if (!this.offer) return;
     link.send({ t: 'level', offer: this.offer });
@@ -113,6 +125,10 @@ export class Room {
     switch (m.t) {
       case 'hello': {
         if (p) return;
+        const link0 = this.links.get(from)!;
+        const deny = (reason: string) => { link0.send({ t: 'denied', reason }); setTimeout(() => this.dropPeer(from), 500); };
+        if (this.settings.password && String(m.password ?? '') !== this.settings.password) { deny('Contraseña incorrecta.'); return; }
+        if (this.players.size >= this.settings.maxPlayers) { deny('La sala está llena.'); return; }
         const info: PlayerInfo = {
           id: from, name: String(m.name).slice(0, 16) || 'Jugador', c1: String(m.c1), c2: String(m.c2),
           icons: m.icons, ping: 0, host: false, best: 0, attempts: 0, done: false, out: this.status === 'playing',
@@ -198,7 +214,6 @@ export class Room {
   private syncPlayers() {
     if (!this.isHost) return;
     this.broadcast({ t: 'players', list: [...this.players.values()] });
-    this.sig.send({ t: 'update', players: this.players.size });
     this.onChange?.();
   }
 
@@ -218,7 +233,6 @@ export class Room {
     this.level = level;
     await this.prepareOffer();
     for (const link of this.links.values()) this.sendLevel(link);
-    this.sig.send({ t: 'update', level: level.data.meta.name });
     this.broadcastSys(`Nivel: ${level.data.meta.name}`);
     this.onChange?.();
   }
@@ -227,7 +241,6 @@ export class Room {
     if (!this.isHost) return;
     this.settings = { ...this.settings, ...s };
     this.broadcast({ t: 'settings', settings: this.publicSettings() });
-    this.sig.send({ t: 'update', name: this.settings.name, max: this.settings.maxPlayers, public: this.settings.isPublic, password: this.settings.password });
     this.onChange?.();
   }
 
@@ -253,31 +266,44 @@ export class Room {
   kick(peer: string) {
     if (!this.isHost || peer === this.me) return;
     this.links.get(peer)?.send({ t: 'kicked' });
-    this.sig.send({ t: 'kick', peer });
     const name = this.players.get(peer)?.name;
     setTimeout(() => this.dropPeer(peer), 300);
     if (name) this.broadcastSys(`${name} fue expulsado.`);
   }
 
   // =================== JUGADOR ===================
-  static async join(sig: Signaling, code: string, password: string): Promise<Room> {
-    sig.send({ t: 'join', code, password });
-    const res = await sig.wait('joined');
-    const r = new Room(sig, false);
-    r.code = String(res.code);
-    r.hostId = String(res.host);
-    const link = new PeerLink(sig, r.hostId, false);
+  /** Entra a una sala con su código. Si tiene contraseña y no es correcta, lanza un error con `needPassword`. */
+  static async join(code: string, password: string): Promise<Room> {
+    code = code.trim().toUpperCase();
+    let peer: Peer;
+    try { peer = await openPeer(); } catch (e) { throw friendlyError(e); }
+    const r = new Room(peer, false, code);
+    r.hostId = roomPeerId(code);
+    const link = PeerLink.connect(peer, r.hostId);
     r.links.set(r.hostId, link);
-    link.onOpen = () => link.send({ t: 'hello', name: profile.name, c1: profile.color1, c2: profile.color2, icons: profile.icons });
+    link.onOpen = () => link.send({ t: 'hello', name: profile.name, c1: profile.color1, c2: profile.color2, icons: profile.icons, password });
     link.onMessage = m => void r.clientHandle(m);
-    link.onClose = () => r.close('Se perdió la conexión con el host.');
-    // Esperar a que llegue la bienvenida y el nivel
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('No se pudo conectar con el host (P2P). Prueba con un servidor TURN en Opciones.')), 15000);
-      r.onChange = () => { if (r.level) { clearTimeout(timer); r.onChange = null; resolve(); } };
-    });
+    try {
+      // Esperar la bienvenida y el nivel (o un rechazo)
+      await new Promise<void>((resolve, reject) => {
+        const fail = (err: Error) => { clearTimeout(timer); reject(err); };
+        const timer = setTimeout(() => fail(new Error('No se pudo conectar con el host. Revisa el código o inténtalo de nuevo.')), 15000);
+        peer.on('error', (e: PeerError) => fail(friendlyError(e)));
+        link.onClose = () => fail(new Error('El host rechazó la conexión.'));
+        r.denied = reason => fail(Object.assign(new Error(reason), { needPassword: reason.includes('Contraseña') }));
+        r.onChange = () => { if (r.level) { clearTimeout(timer); r.onChange = null; resolve(); } };
+      });
+    } catch (e) {
+      r.onClosed = null;
+      r.close();
+      throw e;
+    }
+    r.denied = null;
+    link.onClose = () => r.close('El host cerró la sala o se perdió la conexión.');
     return r;
   }
+
+  private denied: ((reason: string) => void) | null = null;
 
   private async clientHandle(m: Msg) {
     const host = this.links.get(this.hostId)!;
@@ -320,6 +346,7 @@ export class Room {
       case 'lobby': this.status = 'lobby'; this.onLobby?.(); break;
       case 'ping': host.send({ t: 'pong', n: m.n }); break;
       case 'kicked': this.close('El host te echó de la sala.'); break;
+      case 'denied': this.denied?.(m.reason); break;
     }
   }
 
@@ -405,12 +432,23 @@ export class Room {
     if (this.closed) return;
     this.closed = true;
     clearInterval(this.pingTimer);
-    this.offs.forEach(f => f());
     for (const l of this.links.values()) l.close();
     this.links.clear();
-    this.sig.send({ t: 'leave' });
-    this.sig.onClose = null;
+    // Al destruir el peer del host, su código deja de existir y la sala se cierra para todos
+    setTimeout(() => { try { this.peer.destroy(); } catch { /* ya cerrado */ } }, 200);
     this.onClosed?.(reason);
+  }
+}
+
+/** Traduce los errores de PeerJS a mensajes claros. */
+function friendlyError(e: unknown): Error {
+  const type = (e as PeerError)?.type;
+  switch (type) {
+    case 'peer-unavailable': return new Error('No existe una sala con ese código (o el host la cerró).');
+    case 'network': case 'server-error': case 'socket-error': case 'socket-closed':
+      return new Error('No se pudo conectar al servicio online. Revisa tu conexión a internet.');
+    case 'browser-incompatible': return new Error('Este navegador no permite jugar online.');
+    default: return e instanceof Error ? e : new Error(String(e));
   }
 }
 

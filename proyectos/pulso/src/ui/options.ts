@@ -27,10 +27,6 @@ registerScreen('options', root => {
       </div>
       <div class="tarjeta"><h3>Online</h3>
         <div class="opcion"><span>Nombre de jugador</span><input type="text" maxlength="16" class="nombre" value="${esc(profile.name)}"></div>
-        <div class="opcion"><span>Servidor de lobby <small>Vacío = el de esta página o localhost:8787</small></span><input type="text" data-k="signalingUrl" placeholder="wss://mi-servidor.onrender.com"></div>
-        <div class="opcion"><span>Servidor TURN <small>Opcional, para redes que bloquean P2P</small></span><input type="text" data-k="turnUrl" placeholder="turn:host:3478"></div>
-        <div class="opcion"><span>Usuario TURN</span><input type="text" data-k="turnUser"></div>
-        <div class="opcion"><span>Clave TURN</span><input type="password" data-k="turnPass"></div>
       </div>
     </div>`);
   root.appendChild(s);

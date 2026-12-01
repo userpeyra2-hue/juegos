@@ -8,8 +8,7 @@ Necesitas [Node.js](https://nodejs.org) 22 o superior.
 
 ```bash
 npm install
-npm run dev        # cliente en http://localhost:5173
-npm run server     # servidor de lobby/señalización en ws://localhost:8787 (solo para el modo online)
+npm run dev        # http://localhost:5173
 ```
 
 Otros comandos:
@@ -30,7 +29,6 @@ src/editor   editor de niveles
 src/net      WebRTC, señalización, protocolo y salas
 src/ui       menús y estilos
 src/level    schema (zod) y carga de niveles oficiales
-server/      lobby + señalización (Node + ws). No corre la partida.
 levels/official  los 12 niveles, en el mismo JSON que usa el editor
 tools/       generador de niveles oficiales
 tests/       tests unitarios (vitest)
@@ -49,12 +47,11 @@ Pon archivos libres de derechos en `public/assets/music/` y elige "Archivo propi
 
 ## Online
 
-P2P con WebRTC: el que crea la sala es el host y la autoridad. El servidor solo lista salas e intercambia SDP/ICE.
+Sin servidor propio: **Online → Crear sala** te da un código de 6 letras; tus amigos lo escriben en **Unirse a una sala** (o abren el enlace que se copia al hacer clic en el código).
 
-- Local: `npm run server` y en el juego, Online → servidor `ws://localhost:8787`.
-- Para jugar por internet, sube la carpeta del proyecto a un hosting gratuito de Node (por ejemplo Render: comando de inicio `npm run server`) y escribe su dirección `wss://...` en Opciones → Online. También se puede fijar al compilar con la variable `VITE_SIGNALING_URL`.
-- STUN público de Google por defecto; se puede configurar un servidor TURN en Opciones.
-
+- Conexión P2P con WebRTC (PeerJS). El servicio público y gratuito de PeerJS solo presenta a los jugadores (intercambio SDP/ICE); la partida va directa entre navegadores.
+- El que crea la sala es el host y la autoridad: retransmite los eventos (muertes, deathlink, carrera, chat) y su código deja de existir cuando se va.
+- Cada jugador simula su física localmente y envía su posición ~25 veces por segundo; los demás se ven como fantasmas interpolados.
 ## Controles
 
 - Saltar / acción: Espacio, clic, ↑ o W (configurable)

@@ -1,25 +1,13 @@
-// Pantallas del modo online: lista de salas, crear/unirse y la sala (lobby + partida).
+// Pantallas del modo online: crear sala (te da un código) o unirse con un código.
+// No hace falta servidor propio: la conexión es P2P (PeerJS).
 import { animatedBackground, clickSound, el, esc, go, modal, registerScreen, toast } from '../ui/dom.ts';
-import { Signaling, defaultServerUrl } from './signaling.ts';
 import { Room, roomLevel } from './room.ts';
 import { DEFAULT_ROOM, type RoomSettings } from './protocol.ts';
 import { OFFICIAL, DIFFICULTY } from '../level/official.ts';
-import { listMyLevels, profile, saveSettings, settings } from '../storage.ts';
+import { listMyLevels, profile, saveProfile } from '../storage.ts';
 import { GameSession } from '../game/session.ts';
 import { drawIcon } from '../game/icons.ts';
 import { music } from '../audio/music.ts';
-
-let sig: Signaling | null = null;
-
-async function ensureSignaling(url: string): Promise<Signaling> {
-  if (sig) return sig;
-  const s = new Signaling();
-  await s.connect(url, profile.name);
-  sig = s;
-  s.onClose = () => { sig = null; };
-  return s;
-}
-
 function levelChoices() {
   const mine = listMyLevels().filter(l => l.data.meta.verified);
   return `
@@ -47,7 +35,6 @@ function settingsForm(s: RoomSettings, editable: boolean) {
       <option value="farthest" ${s.race === 'farthest' ? 'selected' : ''}>Gana el que llegue más lejos</option></select></div>
     <div class="opcion"><span>Intentos (carrera "más lejos")</span><input type="number" min="1" max="50" data-s="raceAttempts" value="${s.raceAttempts}" style="width:5rem" ${dis}></div>
     <div class="opcion"><span>Máximo de jugadores</span><input type="number" min="2" max="10" data-s="maxPlayers" value="${s.maxPlayers}" style="width:5rem" ${dis}></div>
-    <div class="opcion"><span>Sala pública</span><input type="checkbox" data-s="isPublic" ${s.isPublic ? 'checked' : ''} ${dis}></div>
     ${editable ? `<div class="opcion"><span>Contraseña <small>Vacía = sin contraseña</small></span><input type="text" data-s="password" maxlength="40" value="${esc(s.password)}"></div>` : ''}
     <div class="opcion"><span>Mostrar nombres</span><input type="checkbox" data-s="showNames" ${s.showNames ? 'checked' : ''} ${dis}></div>
     <div class="opcion"><span>Mostrar íconos de los demás</span><input type="checkbox" data-s="showIcons" ${s.showIcons ? 'checked' : ''} ${dis}></div>
@@ -67,117 +54,71 @@ function readSettings(root: HTMLElement): Partial<RoomSettings> {
   return out as Partial<RoomSettings>;
 }
 
-// ===================== Lista de salas =====================
+// ===================== Crear / unirse =====================
 registerScreen('online', (root, params) => {
   const p = (params ?? {}) as { joinCode?: string };
   const s = el('div', 'pantalla', `
-    <div class="barra-sup capa"><button class="volver" data-a="volver">←</button><h2>Online</h2>
-      <div style="margin-left:auto;display:flex;gap:.5rem;flex-wrap:wrap">
-        <input class="codigo" placeholder="CÓDIGO" maxlength="6" style="width:7.5rem;text-transform:uppercase;font-weight:800;letter-spacing:2px">
-        <button class="btn btn-sec btn-chico" data-a="unirse">Unirse por código</button>
-        <button class="btn btn-chico" data-a="crear">+ Crear sala</button>
+    <div class="barra-sup capa"><button class="volver" data-a="volver">←</button><h2>Online</h2></div>
+    <div class="contenido capa">
+      <div class="tarjeta">
+        <h3>Tu nombre</h3>
+        <input class="nombre" maxlength="16" value="${esc(profile.name)}" style="width:100%">
       </div>
-    </div>
-    <div class="online-grid capa">
-      <div class="lista-salas"><p style="color:var(--suave)">Conectando con el servidor de lobby…</p></div>
-      <div class="tarjeta" style="margin:0;align-self:start">
-        <h3>Servidor</h3>
-        <div class="campo"><input class="url" placeholder="ws://localhost:8787" value="${esc(defaultServerUrl())}"></div>
-        <button class="btn btn-sec btn-chico" data-a="conectar">Conectar</button>
-        <p class="estado" style="color:var(--suave);font-size:.85rem;margin-top:.7rem"></p>
-        <p style="color:var(--suave);font-size:.8rem;margin-top:.7rem">El servidor solo hace de lobby: la partida va directa entre jugadores (WebRTC) y el creador de la sala es el host.</p>
+      <div class="tarjeta">
+        <h3>Unirse a una sala</h3>
+        <p style="color:var(--suave);margin-bottom:.8rem">Escribe el código que te pasó tu amigo.</p>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+          <input class="codigo" placeholder="CÓDIGO" maxlength="6" autocomplete="off"
+            style="flex:1;min-width:9rem;text-transform:uppercase;font-weight:900;letter-spacing:6px;font-size:1.4rem;text-align:center">
+          <button class="btn" data-a="unirse">Entrar</button>
+        </div>
+      </div>
+      <div class="tarjeta">
+        <h3>Crear una sala</h3>
+        <div class="campo"><label>Nombre de la sala</label><input data-s="name" maxlength="40" value="Sala de ${esc(profile.name)}"></div>
+        <div class="campo"><label>Nivel</label><select class="nivel">${levelChoices()}</select></div>
+        <details><summary style="cursor:pointer;color:var(--suave);margin:.4rem 0 .6rem">Opciones de la sala</summary>
+          ${settingsForm({ ...DEFAULT_ROOM }, true)}
+        </details>
+        <div class="fila-botones" style="justify-content:flex-start"><button class="btn" data-a="crear">+ Crear sala y obtener código</button></div>
       </div>
     </div>`);
   root.appendChild(s);
   const stopBg = animatedBackground(s, () => ['#0a1a2a', '#4dc3ff']);
-  const list = s.querySelector('.lista-salas') as HTMLElement;
-  const estado = s.querySelector('.estado') as HTMLElement;
-  let timer = 0;
-  let alive = true;
-  let offRooms: (() => void) | null = null;
+  const codeInput = s.querySelector('.codigo') as HTMLInputElement;
+  const nameInput = s.querySelector('.nombre') as HTMLInputElement;
+  nameInput.addEventListener('change', () => saveProfile({ name: nameInput.value.trim().slice(0, 16) || profile.name }));
+  let busy = false;
 
-  async function connect() {
-    const url = (s.querySelector('.url') as HTMLInputElement).value.trim();
-    if (!url) {
-      list.innerHTML = `<div class="tarjeta" style="margin:0"><h3>Falta el servidor de lobby</h3>
-        <p style="color:var(--suave)">Para jugar online hace falta el servidor de señalización (carpeta <b>server/</b>). Ejecútalo con <kbd>npm run server</kbd> o súbelo gratis a un hosting de Node, y escribe aquí su dirección (por ejemplo <kbd>wss://mi-lobby.onrender.com</kbd>).</p></div>`;
-      estado.textContent = 'Sin servidor configurado.';
-      return;
-    }
-    if (sig) { sig.close(); sig = null; }
-    estado.textContent = 'Conectando…';
+  async function join(code: string, password = '') {
+    if (busy) return;
+    busy = true;
+    toast('Conectando con la sala…');
     try {
-      const sg = await ensureSignaling(url);
-      if (url !== defaultServerUrl()) saveSettings({ signalingUrl: url });
-      const ping = await sg.ping();
-      estado.textContent = `Conectado · ${ping} ms`;
-      offRooms?.();
-      offRooms = sg.on('rooms', m => renderRooms(m.rooms as RoomRow[], ping));
-      const refresh = () => { if (alive) sg.send({ t: 'list' }); };
-      refresh();
-      clearInterval(timer);
-      timer = window.setInterval(refresh, 3000);
-      if (p.joinCode) { const c = p.joinCode; p.joinCode = undefined; void join(c); }
+      const room = await Room.join(code, password);
+      go('room', { room });
     } catch (e) {
-      estado.textContent = (e as Error).message;
-      list.innerHTML = `<p style="color:var(--rojo)">${esc((e as Error).message)}</p><p style="color:var(--suave)">¿Está corriendo el servidor? En la carpeta del proyecto: <kbd>npm run server</kbd></p>`;
-    }
+      const err = e as Error & { needPassword?: boolean };
+      if (err.needPassword) {
+        modal(`<h3>Esta sala tiene contraseña</h3><div class="campo"><input type="password" class="pw" maxlength="40"></div>
+          <div class="fila-botones"><button class="btn" data-a="ok">Entrar</button><button class="btn btn-sec" data-a="no">Cancelar</button></div>`,
+          (a, box) => { if (a === 'ok') void join(code, (box.querySelector('.pw') as HTMLInputElement).value); });
+      } else toast(err.message, true, 5000);
+    } finally { busy = false; }
   }
 
-  interface RoomRow { code: string; name: string; host: string; level: string; players: number; max: number; locked: boolean }
-  function renderRooms(rooms: RoomRow[], ping: number) {
-    list.innerHTML = rooms.length ? rooms.map(r => `
-      <div class="sala">
-        <span>${r.locked ? '🔒' : '🌐'}</span>
-        <div><b>${esc(r.name)}</b><small>host: ${esc(r.host)} · ${esc(r.level)}</small></div>
-        <span class="ocultar-movil">${r.players}/${r.max}</span>
-        <span class="ocultar-movil" style="color:var(--suave)">${ping} ms</span>
-        <button class="btn btn-chico" data-a="entrar" data-code="${r.code}" data-locked="${r.locked}">Entrar</button>
-      </div>`).join('')
-      : '<p style="color:var(--suave)">No hay salas públicas. ¡Crea una!</p>';
-  }
-
-  async function join(code: string, locked = false) {
-    if (!sig) { toast('Primero conéctate al servidor.', true); return; }
-    const sg = sig;
-    const doJoin = async (password: string) => {
-      toast('Conectando con el host…');
-      try {
-        const room = await Room.join(sg, code.toUpperCase(), password);
-        go('room', { room });
-      } catch (e) {
-        const err = e as Error & { data?: { needPassword?: boolean } };
-        if (err.data?.needPassword) askPassword();
-        else toast(err.message, true);
-      }
-    };
-    const askPassword = () => modal(`<h3>Sala con contraseña</h3><div class="campo"><input type="password" class="pw" maxlength="40"></div>
-      <div class="fila-botones"><button class="btn" data-a="ok">Entrar</button><button class="btn btn-sec" data-a="no">Cancelar</button></div>`,
-      (a, box) => { if (a === 'ok') void doJoin((box.querySelector('.pw') as HTMLInputElement).value); });
-    if (locked) askPassword(); else await doJoin('');
-  }
-
-  function create() {
-    if (!sig) { toast('Primero conéctate al servidor.', true); return; }
-    const sg = sig;
-    const s0: RoomSettings = { ...DEFAULT_ROOM, name: `Sala de ${profile.name}` };
-    modal(`<h3>Crear sala</h3>
-      <div class="campo"><label>Nombre</label><input data-s="name" maxlength="40" value="${esc(s0.name)}"></div>
-      <div class="campo"><label>Nivel</label><select class="nivel">${levelChoices()}</select></div>
-      ${settingsForm(s0, true)}
-      <div class="fila-botones"><button class="btn" data-a="ok">Crear</button><button class="btn btn-sec" data-a="no">Cancelar</button></div>`,
-    (a, box) => {
-      if (a !== 'ok') return;
-      const conf = { ...s0, ...readSettings(box) };
-      const key = (box.querySelector('.nivel') as HTMLSelectElement).value;
-      void (async () => {
-        try {
-          const lv = await levelFromKey(key);
-          const room = await Room.host(sg, conf, lv);
-          go('room', { room });
-        } catch (e) { toast((e as Error).message, true); }
-      })();
-    });
+  async function create() {
+    if (busy) return;
+    busy = true;
+    const conf: RoomSettings = { ...DEFAULT_ROOM, ...readSettings(s) };
+    const key = (s.querySelector('.nivel') as HTMLSelectElement).value;
+    toast('Creando sala…');
+    try {
+      const lv = await levelFromKey(key);
+      const room = await Room.host(conf, lv);
+      go('room', { room });
+    } catch (e) { toast((e as Error).message, true, 5000); }
+    finally { busy = false; }
   }
 
   s.addEventListener('click', e => {
@@ -187,27 +128,27 @@ registerScreen('online', (root, params) => {
     music.ensure();
     switch (t.dataset.a) {
       case 'volver': go('menu'); break;
-      case 'conectar': void connect(); break;
-      case 'crear': create(); break;
+      case 'crear': void create(); break;
       case 'unirse': {
-        const code = (s.querySelector('.codigo') as HTMLInputElement).value.trim();
-        if (code.length < 4) toast('Escribe el código de la sala.', true); else void join(code);
+        const code = codeInput.value.trim().toUpperCase();
+        if (code.length !== 6) toast('El código tiene 6 letras.', true); else void join(code);
         break;
       }
-      case 'entrar': void join(t.dataset.code!, t.dataset.locked === 'true'); break;
     }
   });
-  void connect();
-  return () => { alive = false; clearInterval(timer); offRooms?.(); stopBg(); };
+  codeInput.addEventListener('keydown', e => { if (e.key === 'Enter') (s.querySelector('[data-a="unirse"]') as HTMLElement).click(); });
+  if (p.joinCode) { codeInput.value = p.joinCode.toUpperCase(); void join(p.joinCode); }
+  return () => stopBg();
 });
-
 // ===================== Sala =====================
 registerScreen('room', (root, params) => {
   const { room } = params as { room: Room };
   const s = el('div', 'pantalla', `
     <div class="barra-sup capa"><button class="volver" data-a="salir">←</button>
       <h2 class="titulo-sala"></h2>
-      <span class="chip" style="font-size:.9rem;cursor:pointer" data-a="copiar" title="Copiar enlace de invitación">CÓDIGO ${esc(room.code)} ⧉</span>
+      <button class="codigo-sala" data-a="copiar" title="Copiar el código">
+        <small>CÓDIGO DE LA SALA</small><b>${esc(room.code)}</b><small>clic para copiar</small>
+      </button>
     </div>
     <div class="sala-cuerpo capa">
       <div class="columna">
@@ -359,7 +300,8 @@ registerScreen('room', (root, params) => {
       case 'salir': room.close(); break;
       case 'copiar': {
         const url = `${location.origin}${location.pathname}?sala=${room.code}`;
-        void navigator.clipboard?.writeText(url).then(() => toast('Enlace de invitación copiado.'), () => toast(url));
+        const text = `¡Juega conmigo a Pulso Neón! Código: ${room.code} · ${url}`;
+        void navigator.clipboard?.writeText(text).then(() => toast(`Código ${room.code} copiado (con enlace directo).`), () => toast(`Código: ${room.code}`));
         break;
       }
       case 'empezar': room.startGame(); break;
@@ -409,6 +351,4 @@ registerScreen('room', (root, params) => {
   };
 });
 
-// Por si se cierra la pestaña estando en una sala
-window.addEventListener('beforeunload', () => sig?.close());
-export { settings };
+// Al cerrar la pestaña, el navegador cierra las conexiones P2P y la sala desaparece.

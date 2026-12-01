@@ -7,7 +7,6 @@ export interface RoomSettings {
   syncStart: boolean;
   practiceAllowed: boolean;
   maxPlayers: number;
-  isPublic: boolean;
   password: string;
   showNames: boolean;
   showIcons: boolean;
@@ -17,7 +16,7 @@ export interface RoomSettings {
 }
 
 export const DEFAULT_ROOM: RoomSettings = {
-  name: '', deathlink: false, syncStart: true, practiceAllowed: true, maxPlayers: 6, isPublic: true, password: '',
+  name: '', deathlink: false, syncStart: true, practiceAllowed: true, maxPlayers: 6, password: '',
   showNames: true, showIcons: true, ghostOpacity: 0.45, race: 'off', raceAttempts: 5,
 };
 
@@ -43,7 +42,7 @@ export interface LevelOffer { official?: string; hash: string; size: number; chu
 
 export type Msg =
   // jugador -> host
-  | { t: 'hello'; name: string; c1: string; c2: string; icons: Record<Mode, number> }
+  | { t: 'hello'; name: string; c1: string; c2: string; icons: Record<Mode, number>; password: string }
   | { t: 'lvl-ok' }
   | { t: 'lvl-bad'; reason: string }
   | { t: 'pong'; n: number }
@@ -66,4 +65,5 @@ export type Msg =
   | { t: 'winner'; id: string; name: string; reason: string }
   | { t: 'lobby' }
   | { t: 'ping'; n: number }
-  | { t: 'kicked' };
+  | { t: 'kicked' }
+  | { t: 'denied'; reason: string };

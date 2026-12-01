@@ -1,104 +1,98 @@
-// Enlace WebRTC con otro jugador: dos DataChannels negociados,
-// "rel" (confiable y ordenado) para eventos y "st" (sin reintentos) para el estado.
-import { settings } from '../storage.ts';
-import type { Signaling } from './signaling.ts';
+// Conexión P2P con PeerJS. El servicio público y gratuito de PeerJS solo presenta a los
+// jugadores entre sí (intercambio SDP/ICE); la partida va directa entre navegadores.
+// No hace falta montar ningún servidor propio.
+import Peer, { type DataConnection } from 'peerjs';
 import type { Msg } from './protocol.ts';
 
-export function iceServers(): RTCIceServer[] {
-  const list: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
-  if (settings.turnUrl.trim()) {
-    list.push({ urls: settings.turnUrl.trim(), username: settings.turnUser || undefined, credential: settings.turnPass || undefined });
-  }
-  return list;
+/** Prefijo para que el código de sala sea el id del host en PeerJS. */
+const PREFIX = 'pulsoneon-v1-';
+export const roomPeerId = (code: string) => PREFIX + code.toUpperCase();
+
+export interface PeerError extends Error { type?: string }
+
+/** Abre la conexión con el servicio de PeerJS (con id fijo para el host, al azar para los demás). */
+export function openPeer(id?: string): Promise<Peer> {
+  return new Promise((resolve, reject) => {
+    const peer = id ? new Peer(id, { debug: 0 }) : new Peer({ debug: 0 });
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      peer.destroy();
+      reject(new Error('No se pudo conectar al servicio online. Revisa tu conexión a internet.'));
+    }, 12000);
+    peer.on('open', () => { if (!done) { done = true; clearTimeout(timer); resolve(peer); } });
+    peer.on('error', (e: PeerError) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      peer.destroy();
+      reject(e);
+    });
+  });
 }
 
+/**
+ * Enlace con otro jugador: dos conexiones de datos,
+ * "rel" (confiable y ordenada) para eventos y "st" (sin reintentos) para la posición.
+ */
 export class PeerLink {
   readonly peerId: string;
-  private pc: RTCPeerConnection;
-  private rel: RTCDataChannel;
-  private st: RTCDataChannel;
-  private sig: Signaling;
-  private offSignal: () => void;
-  private pendingIce: RTCIceCandidateInit[] = [];
+  private rel: DataConnection | null = null;
+  private st: DataConnection | null = null;
   onMessage: ((m: Msg) => void) | null = null;
   onOpen: (() => void) | null = null;
   onClose: (() => void) | null = null;
   private opened = false;
   private closed = false;
 
-  constructor(sig: Signaling, peerId: string, initiator: boolean) {
-    this.sig = sig;
+  constructor(peerId: string) {
     this.peerId = peerId;
-    this.pc = new RTCPeerConnection({ iceServers: iceServers() });
-    // Canales negociados de antemano (mismo id en ambos lados)
-    this.rel = this.pc.createDataChannel('rel', { negotiated: true, id: 0, ordered: true });
-    this.st = this.pc.createDataChannel('st', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
-    for (const ch of [this.rel, this.st]) {
-      ch.onmessage = ev => {
-        try { this.onMessage?.(JSON.parse(String(ev.data))); } catch { /* ignorar */ }
-      };
-    }
-    this.rel.onopen = () => { if (!this.opened) { this.opened = true; this.onOpen?.(); } };
-    this.rel.onclose = () => this.handleClose();
-    this.pc.onconnectionstatechange = () => {
-      if (this.pc.connectionState === 'failed' || this.pc.connectionState === 'closed') this.handleClose();
-    };
-    this.pc.onicecandidate = ev => {
-      if (ev.candidate) this.sig.send({ t: 'signal', to: peerId, data: { ice: ev.candidate.toJSON() } });
-    };
-    this.offSignal = sig.on('signal', m => {
-      if (m.from !== peerId) return;
-      void this.onSignal(m.data as { sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit });
+  }
+
+  /** Lado del jugador: abre las dos conexiones hacia el host. */
+  static connect(peer: Peer, hostId: string): PeerLink {
+    const link = new PeerLink(hostId);
+    link.attach(peer.connect(hostId, { label: 'rel', reliable: true, serialization: 'json' }));
+    link.attach(peer.connect(hostId, { label: 'st', reliable: false, serialization: 'json' }));
+    return link;
+  }
+
+  /** Lado del host: recibe cada conexión entrante. */
+  attach(conn: DataConnection) {
+    if (conn.label === 'st') this.st = conn;
+    else this.rel = conn;
+    conn.on('data', data => {
+      if (data && typeof data === 'object') this.onMessage?.(data as Msg);
     });
-    if (initiator) void this.makeOffer();
-  }
-
-  private async makeOffer() {
-    const offer = await this.pc.createOffer();
-    await this.pc.setLocalDescription(offer);
-    this.sig.send({ t: 'signal', to: this.peerId, data: { sdp: this.pc.localDescription } });
-  }
-
-  private async onSignal(data: { sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit }) {
-    try {
-      if (data.sdp) {
-        await this.pc.setRemoteDescription(data.sdp);
-        for (const c of this.pendingIce.splice(0)) await this.pc.addIceCandidate(c);
-        if (data.sdp.type === 'offer') {
-          await this.pc.setLocalDescription(await this.pc.createAnswer());
-          this.sig.send({ t: 'signal', to: this.peerId, data: { sdp: this.pc.localDescription } });
-        }
-      } else if (data.ice) {
-        if (this.pc.remoteDescription) await this.pc.addIceCandidate(data.ice);
-        else this.pendingIce.push(data.ice);
-      }
-    } catch (e) {
-      console.warn('Error de señalización WebRTC', e);
+    if (conn.label !== 'st') {
+      conn.on('open', () => { if (!this.opened) { this.opened = true; this.onOpen?.(); } });
+      conn.on('close', () => this.handleClose());
+      conn.on('error', () => this.handleClose());
     }
   }
 
-  get isOpen() { return this.rel.readyState === 'open'; }
+  get isOpen() { return !!this.rel?.open; }
 
   /** Mensaje confiable (eventos, chat, nivel). */
   send(m: Msg) {
-    if (this.rel.readyState === 'open') this.rel.send(JSON.stringify(m));
+    if (this.rel?.open) this.rel.send(m);
   }
 
   /** Mensaje rápido sin reintentos (posición). */
   sendFast(m: Msg) {
-    if (this.st.readyState === 'open' && this.st.bufferedAmount < 64 * 1024) this.st.send(JSON.stringify(m));
+    if (this.st?.open) this.st.send(m);
   }
 
   private handleClose() {
     if (this.closed) return;
     this.closed = true;
-    this.offSignal();
     this.onClose?.();
   }
 
   close() {
     this.onClose = null;
     this.handleClose();
-    try { this.pc.close(); } catch { /* ya cerrada */ }
+    try { this.rel?.close(); this.st?.close(); } catch { /* ya cerrada */ }
   }
 }

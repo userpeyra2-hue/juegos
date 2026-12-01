@@ -201,6 +201,10 @@ kbd { background: #0b1120; border: 1px solid var(--borde); border-radius: 4px; p
 .jugador canvas { width: 28px; height: 28px; }
 .jugador .nombre { flex: 1; font-weight: 700; }
 .jugador .ping { color: var(--suave); font-size: .8rem; }
+.codigo-sala { margin-left: auto; display: grid; justify-items: center; padding: .4rem 1.1rem; border-radius: 12px; background: #0b1120; box-shadow: inset 0 0 0 2px var(--verde), 0 0 18px rgba(93,255,138,.3); line-height: 1.1; }
+.codigo-sala b { font-size: 1.7rem; font-weight: 900; letter-spacing: 6px; color: var(--verde); }
+.codigo-sala small { font-size: .6rem; color: var(--suave); letter-spacing: 1px; }
+.codigo-sala:hover { background: #10261a; }
 .chat { display: flex; flex-direction: column; min-height: 220px; flex: 1; }
 .chat-msgs { flex: 1; overflow: auto; font-size: .9rem; display: grid; gap: .25rem; align-content: start; padding: .4rem 0; min-height: 140px; max-height: 40vh; }
 .chat-msgs b { color: var(--azul); }

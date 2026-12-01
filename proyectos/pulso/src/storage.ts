@@ -26,15 +26,10 @@ export interface Settings {
   keyClick: boolean;
   keyUp: boolean;
   keyW: boolean;
-  signalingUrl: string;
-  turnUrl: string;
-  turnUser: string;
-  turnPass: string;
 }
 const DEFAULT_SETTINGS: Settings = {
   musicVolume: 0.7, sfxVolume: 0.8, audioOffsetMs: 0, showHitboxes: false, showFps: false,
   keySpace: true, keyClick: true, keyUp: true, keyW: true,
-  signalingUrl: '', turnUrl: '', turnUser: '', turnPass: '',
 };
 export let settings: Settings = load('settings', DEFAULT_SETTINGS);
 export function saveSettings(s: Partial<Settings>) {
