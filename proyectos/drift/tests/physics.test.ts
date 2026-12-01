@@ -9,13 +9,13 @@ const track = new Track({ ...trackDef('test'), points: [[0, 0, 0, 40, 'asphalt']
 const gridAt = (i: number) => ({ ...track.point(i), heading: track.headingAt(i), i });
 const assist = { autoGear: true, countersteer: 0.6 };
 
-function run(carId: string, seconds: number, ctl: (t: number, s: ReturnType<typeof createState>) => Partial<Controls>) {
+function run(carId: string, seconds: number, ctl: (t: number, s: ReturnType<typeof createState>) => Partial<Controls>, as: typeof assist & { arcade?: boolean } = assist) {
   const p = buildParams(newOwnedCar(carId));
   const s = createState(track, gridAt(150));
   const log: { t: number; kmh: number; slip: number; gear: number; rpm: number }[] = [];
   for (let k = 0; k < seconds * TPS; k++) {
     const t = k / TPS;
-    stepCar(s, p, { ...NO_CONTROLS, ...ctl(t, s) }, assist, track);
+    stepCar(s, p, { ...NO_CONTROLS, ...ctl(t, s) }, as, track);
     if (k % 12 === 0) log.push({ t, kmh: s.speed * 3.6, slip: s.slipAngle * 57.3, gear: s.gear, rpm: s.engineW * 9.549 });
   }
   return { s, log };
@@ -61,6 +61,35 @@ describe('física', () => {
       return { throttle: Math.max(0.3, Math.min(1, 0.65 + e * 0.03 - s.yawRate * 0.2)), steer: Math.max(-1, Math.min(1, -0.35 - e * 0.025 + (s.yawRate - 0.9) * 0.6)) };
     });
     expect(drifting).toBeGreaterThan(3);
+  });
+
+  const arcade = { ...assist, arcade: true };
+  it('arcade: a fondo con volante entero el auto dobla sin cruzarse', () => {
+    for (const car of CARS) {
+      let maxSlip = 0;
+      run(car.id, 9, (t, s) => {
+        if (t > 4.2 && s.wallGap > 3) maxSlip = Math.max(maxSlip, Math.abs(s.slipAngle) * 57.3);
+        return t < 4 ? { throttle: 1 } : { throttle: 1, steer: -1 };
+      }, arcade);
+      expect(maxSlip, car.id).toBeLessThan(14);
+    }
+  });
+
+  it('arcade: manteniendo derrapar el auto cruza la cola y lo sostiene; al soltar se endereza', () => {
+    let drifting = 0, after = 99;
+    run('hibiki', 12, (t, s) => {
+      const slip = Math.abs(s.slipAngle) * 57.3;
+      if (t < 3.5) return { throttle: 1 };
+      if (t < 8) {
+        if (t > 4 && slip > 15 && s.speed > 6) drifting += 1 / TPS;
+        // contravolante simple
+        return { throttle: 0.8, drift: 1, steer: slip > 25 ? 0.2 : -1 };
+      }
+      if (t > 10.5) after = Math.min(after, slip);
+      return { throttle: 0.5 };
+    }, arcade);
+    expect(drifting).toBeGreaterThan(2);
+    expect(after).toBeLessThan(8);
   });
 
   it('es determinista', () => {

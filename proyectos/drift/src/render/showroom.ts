@@ -87,21 +87,37 @@ export class Showroom {
     if (!this.drag) return;
     this.yaw -= (e.clientX - this.lx) * 0.008;
     this.pitch = Math.max(0.02, Math.min(1.2, this.pitch + (e.clientY - this.ly) * 0.005));
+    this.targetYaw = this.yaw; this.targetPitch = this.pitch;
     this.lx = e.clientX; this.ly = e.clientY;
   };
   private wheel = (e: WheelEvent) => { this.targetDist = Math.max(4.5, Math.min(14, this.targetDist + e.deltaY * 0.01)); };
+  private targetYaw = 0.7;
+  private targetPitch = 0.22;
 
-  /** Mira una parte del auto (ruedas, cola, techo...). */
+  /** Gira la cámara (suave) hacia una parte del auto y deja de rotar sola. */
   look(yaw: number, pitch: number, dist: number) {
-    this.yaw = yaw; this.pitch = pitch; this.targetDist = dist; this.idle = 0;
+    // por el camino más corto
+    let d = yaw - this.yaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    this.targetYaw = this.yaw + d;
+    this.targetPitch = pitch;
+    this.targetDist = dist;
+    this.idle = 0;
+    this.auto = false;
   }
+  /** Rotación automática (vitrina) encendida o apagada. */
+  setAutoRotate(v: boolean) { this.auto = v; this.idle = 0; }
 
   private loop = (now: number) => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
     if (!shouldDraw(now)) return;
     this.idle += 1 / 60;
-    if (this.auto && !this.drag && this.idle > 2.5) this.yaw += 0.003;
+    if (this.auto && !this.drag && this.idle > 2.5) { this.yaw += 0.003; this.targetYaw = this.yaw; }
+    else if (!this.drag) {
+      this.yaw += (this.targetYaw - this.yaw) * 0.08;
+      this.pitch += (this.targetPitch - this.pitch) * 0.08;
+    }
     this.dist += (this.targetDist - this.dist) * 0.1;
     const cam = this.camera;
     fit(this.container, cam);

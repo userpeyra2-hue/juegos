@@ -71,6 +71,8 @@ registerScreen('garage', () => {
     const o = owned();
     if (!o && tab !== 'autos') { tab = 'autos'; return renderTab(); }
     body.innerHTML = '';
+    // en la lista de autos la vitrina gira sola; editando, la cámara se queda quieta (o mira la pieza)
+    room.setAutoRotate(tab === 'autos');
     switch (tab) {
       case 'autos': return tabAutos();
       case 'pintura': return tabPaint(o!);
@@ -171,6 +173,16 @@ registerScreen('garage', () => {
   const slider = (label: string, key: string, min: number, max: number, step: number, value: number, fmt = (v: number) => v.toFixed(1)) =>
     `<div class="slider"><span>${t(label)}</span><input type="range" data-sl="${key}" min="${min}" max="${max}" step="${step}" value="${value}"><b>${fmt(value)}</b></div>`;
 
+  /** Ángulo de cámara para cada pieza (yaw 0 = de frente, π = desde atrás). */
+  const PART_VIEW: Record<string, [number, number, number]> = {
+    frontBumper: [0.4, 0.15, 7.5], hood: [0.3, 0.6, 7], headlight: [0.3, 0.15, 7],
+    rearBumper: [2.8, 0.2, 7.5], spoiler: [2.6, 0.45, 8],
+    skirts: [Math.PI / 2, 0.12, 8], rideHeight: [Math.PI / 2, 0.05, 8.5], underglow: [Math.PI / 2, 0.04, 8],
+    wheel: [1.3, 0.1, 6], wheelSize: [1.3, 0.1, 6], camber: [0.15, 0.08, 6.5], tint: [0.9, 0.25, 7],
+    side: [Math.PI / 2, 0.15, 8], roof: [0.6, 1.0, 8], hoodDecal: [0.3, 0.8, 7.5],
+  };
+  const lookAt = (key: string) => { const v = PART_VIEW[key]; if (v) room.look(...v); };
+
   function tabParts(o: OwnedCar) {
     const v = o.visual;
     body.innerHTML = `
@@ -192,11 +204,15 @@ registerScreen('garage', () => {
       clickSound();
       const key = b.dataset.part as keyof Visual;
       mutate(x => { (x.visual as unknown as Record<string, number>)[key] = Number(b.dataset.i); }, true);
-      if (key === 'spoiler' || key === 'rearBumper') room.look(2.6, 0.3, 8);
-      else if (key === 'frontBumper' || key === 'hood') room.look(0.5, 0.3, 8);
-      else if (key === 'wheel') room.look(1.3, 0.1, 6);
+      lookAt(key);
       renderTab();
     }));
+    // la cámara va hacia la pieza apenas tocás su control (también con el mando)
+    body.querySelectorAll<HTMLElement>('[data-part], [data-sl], [data-wc], [data-hl], [data-ug]').forEach(x => {
+      const key = x.dataset.part ?? x.dataset.sl ?? (x.dataset.wc !== undefined ? 'wheel' : x.dataset.hl !== undefined ? 'headlight' : 'underglow');
+      x.addEventListener('focus', () => lookAt(key));
+      x.addEventListener('pointerdown', () => lookAt(key));
+    });
     body.querySelectorAll<HTMLInputElement>('[data-sl]').forEach(inp => inp.addEventListener('input', () => {
       const k = inp.dataset.sl as 'wheelSize' | 'rideHeight' | 'camber' | 'tint';
       const val = Number(inp.value);
@@ -243,8 +259,15 @@ registerScreen('garage', () => {
         const i = Number(inp.dataset.d), k = inp.dataset.k as 'shape' | 'zone' | 'color' | 'text';
         mutate(x => { (x.visual.decals[i] as unknown as Record<string, string>)[k] = inp.value; }, true);
         if (k === 'shape') renderTab();
-        if (k === 'zone') room.look(inp.value === 'side' ? Math.PI / 2 : 0.4, inp.value === 'side' ? 0.15 : 0.9, 8);
+        if (k === 'zone') lookDecal(inp.value);
       });
+    });
+    // al tocar los controles de un vinilo, la cámara mira su zona
+    const lookDecal = (zone: string) => lookAt(zone === 'hood' ? 'hoodDecal' : zone);
+    body.querySelectorAll<HTMLElement>('.vinilo').forEach((box, i) => {
+      const aim = () => lookDecal(owned()?.visual.decals[i]?.zone ?? 'side');
+      box.addEventListener('pointerdown', aim);
+      box.addEventListener('focusin', aim);
     });
     body.querySelectorAll<HTMLInputElement>('[data-sl]').forEach(inp => inp.addEventListener('input', () => {
       const [i, k] = inp.dataset.sl!.split(':');

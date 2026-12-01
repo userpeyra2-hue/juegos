@@ -84,7 +84,7 @@ export function encodeState(s: CarState): number[] {
   const r = (v: number) => Math.round(v * 1e4) / 1e4;
   return [s.x, s.y, s.z, s.vx, s.vy, s.vz, s.heading, s.yawRate, s.steer, s.engineW, s.gear, s.shiftTimer, s.pendingGear,
     s.clutchIn ? 1 : 0, s.boost, s.temp, s.axS, s.ayS, s.wheels[0].w, s.wheels[1].w, s.wheels[2].w, s.wheels[3].w, s.hint,
-    s.grounded ? 1 : 0, s.lastGroundY, s.shiftCool, s.reverseTimer].map(r);
+    s.grounded ? 1 : 0, s.lastGroundY, s.shiftCool, s.reverseTimer, s.stab, s.driftOn ? 1 : 0].map(r);
 }
 export function decodeState(a: number[], into: CarState) {
   if (a.length < S_FIELDS) return;
@@ -93,9 +93,10 @@ export function decodeState(a: number[], into: CarState) {
   [into.boost, into.temp, into.axS, into.ayS] = a.slice(14, 18);
   for (let i = 0; i < 4; i++) into.wheels[i].w = a[18 + i];
   into.hint = a[22]; into.grounded = a[23] === 1; into.lastGroundY = a[24]; into.shiftCool = a[25]; into.reverseTimer = a[26];
+  into.stab = a[27] ?? 1; into.driftOn = a[28] === 1;
 }
-const packControls = (c: Controls) => [c.throttle, c.brake, c.steer, c.handbrake, c.clutch, c.shiftUp ? 1 : 0, c.shiftDown ? 1 : 0].map(v => Math.round(v * 100) / 100);
-const unpackControls = (a: number[]): Controls => ({ throttle: a[0], brake: a[1], steer: a[2], handbrake: a[3], clutch: a[4], shiftUp: a[5] === 1, shiftDown: a[6] === 1 });
+const packControls = (c: Controls) => [c.throttle, c.brake, c.steer, c.handbrake, c.clutch, c.shiftUp ? 1 : 0, c.shiftDown ? 1 : 0, c.drift ?? 0].map(v => Math.round(v * 100) / 100);
+const unpackControls = (a: number[]): Controls => ({ throttle: a[0], brake: a[1], steer: a[2], handbrake: a[3], clutch: a[4], shiftUp: a[5] === 1, shiftDown: a[6] === 1, drift: a[7] ?? 0 });
 
 export const MODE_NAMES: Record<GameMode, string> = {
   free: 'Drift libre', timeattack: 'Contrarreloj', driftattack: 'Ataque de drift', tandem: 'Tándem contra la IA', race: 'Carrera', battle: 'Batalla de drift',
@@ -362,7 +363,7 @@ export class RaceSession {
     for (const car of this.cars) {
       if (car.kind === 'remote') continue;
       const ctl = car.kind === 'local' ? c : (this.started ? car.controls : { ...car.controls, clutch: 1, handbrake: 1 });
-      stepCar(car.state, car.params, ctl, { autoGear: car.kind === 'local' ? settings.autoGear : true, countersteer: settings.countersteer }, this.track);
+      stepCar(car.state, car.params, ctl, { autoGear: car.kind === 'local' ? settings.autoGear : true, countersteer: settings.countersteer, arcade: settings.arcade }, this.track);
       if (car.kind === 'sim') { car.controls.shiftUp = false; car.controls.shiftDown = false; }
     }
     if (online?.role === 'client') {
@@ -567,7 +568,7 @@ export class RaceSession {
     const before = { x: st.x, y: st.y, z: st.z, h: st.heading };
     decodeState(s, st);
     const pending = this.inputHistory.filter(h => h.seq > ackSeq);
-    for (const h of pending) stepCar(st, this.me.params, h.c, { autoGear: settings.autoGear, countersteer: settings.countersteer }, this.track);
+    for (const h of pending) stepCar(st, this.me.params, h.c, { autoGear: settings.autoGear, countersteer: settings.countersteer, arcade: settings.arcade }, this.track);
     const err = Math.hypot(st.x - before.x, st.z - before.z);
     if (err > 8) { // muy lejos: teletransporte
       this.me.visOffset.set(0, 0, 0);
@@ -897,7 +898,7 @@ export class RaceSession {
   }
 
   private updatePrompts() {
-    this.hud.help.innerHTML = `<span><kbd translate="no">${esc(promptFor('reset'))}</kbd> ${tr('checkpoint')}</span><span><kbd translate="no">${esc(promptFor('camera'))}</kbd> ${tr('cámara')}</span><span><kbd translate="no">${esc(promptFor('handbrake'))}</kbd> ${tr('freno de mano')}</span>${settings.autoGear ? '' : `<span><kbd translate="no">${esc(promptFor('clutch'))}</kbd> ${tr('embrague')}</span>`}<span><kbd translate="no">${esc(promptFor('pause'))}</kbd> ${tr('pausa')}</span>`;
+    this.hud.help.innerHTML = `<span><kbd translate="no">${esc(promptFor('reset'))}</kbd> ${tr('checkpoint')}</span><span><kbd translate="no">${esc(promptFor('camera'))}</kbd> ${tr('cámara')}</span><span><kbd translate="no">${esc(promptFor('drift'))}</kbd> ${tr('derrapar')}</span><span><kbd translate="no">${esc(promptFor('handbrake'))}</kbd> ${tr('freno de mano')}</span>${settings.autoGear ? '' : `<span><kbd translate="no">${esc(promptFor('clutch'))}</kbd> ${tr('embrague')}</span>`}<span><kbd translate="no">${esc(promptFor('pause'))}</kbd> ${tr('pausa')}</span>`;
   }
 
   private buildMinimap() {

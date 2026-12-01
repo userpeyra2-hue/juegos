@@ -89,6 +89,7 @@ export interface Settings {
   volMaster: number; volMusic: number; volEngine: number; volSfx: number;
   autoGear: boolean;
   countersteer: number; // 0..1
+  arcade: boolean; // manejo arcade (estilo juego de mundo abierto) o simulación
   camera: 'chase' | 'hood' | 'free';
   showMinimap: boolean;
   showGhost: boolean;
@@ -96,9 +97,9 @@ export interface Settings {
 const DEFAULT_SETTINGS: Settings = {
   quality: 'medium', resScale: 1, shadows: true, fpsMax: 0,
   volMaster: 0.8, volMusic: 0.5, volEngine: 0.8, volSfx: 0.8,
-  autoGear: true, countersteer: 0.5, camera: 'chase', showMinimap: true, showGhost: true,
+  autoGear: true, countersteer: 0.5, arcade: true, camera: 'chase', showMinimap: true, showGhost: true,
 };
-export let settings: Settings = load('settings', DEFAULT_SETTINGS);
+export let settings: Settings = { ...DEFAULT_SETTINGS, ...load<Partial<Settings>>('settings', {}) };
 export function saveSettings(s: Partial<Settings>) {
   settings = { ...settings, ...s };
   store('settings', settings);

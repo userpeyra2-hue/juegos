@@ -90,6 +90,8 @@ export const EN: Record<string, string> = {
   'Sensibilidad de gatillos': 'Trigger sensitivity', 'Giro con teclado': 'Keyboard steering speed', 'Qué tan rápido gira el volante al apretar': 'How fast the wheel turns when you press', 'Vibración': 'Vibration',
   'Dirección': 'Steering', 'Progresiva: gira menos a alta velocidad.': 'Progressive: turns less at high speed.', 'Lineal': 'Linear', 'Progresiva': 'Progressive', 'Probar vibración': 'Test vibration',
   'Esa tecla ya está en uso': 'That key is already in use', 'ya se usa para': 'is already used for', 'Cancelar': 'Cancel', 'Usarla igual': 'Use it anyway', 'Intercambiar': 'Swap',
+  'Derrapar': 'Drift', 'derrapar': 'drift', 'Manejo arcade': 'Arcade handling',
+  'Más agarre y el auto se endereza solo, como en los juegos de mundo abierto. Para derrapar, mantené el botón de derrapar. Apagado = simulación.': 'More grip and the car straightens itself, like in open-world games. Hold the drift button to drift. Off = simulation.',
   'Acelerar': 'Throttle', 'Frenar / reversa': 'Brake / reverse', 'Girar a la izquierda': 'Steer left', 'Girar a la derecha': 'Steer right', 'Freno de mano': 'Handbrake',
   'Subir cambio': 'Shift up', 'Bajar cambio': 'Shift down', 'Embrague': 'Clutch', 'Cambiar cámara': 'Change camera', 'Volver al último checkpoint': 'Back to last checkpoint', 'Chat (online)': 'Chat (online)',
   // opciones

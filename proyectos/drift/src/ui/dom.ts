@@ -27,6 +27,7 @@ export function go(name: string, params: Record<string, unknown> = {}) {
   const fn = screens.get(name);
   if (!fn) throw new Error('Pantalla desconocida: ' + name);
   cleanup = fn(app, params);
+  screenLock = performance.now() + 250;
   focusFirst();
 }
 
@@ -69,6 +70,7 @@ export function modal(html: string, buttons: { text: string; cls?: string; actio
   m.appendChild(box);
   document.body.appendChild(m);
   modalEl = m;
+  screenLock = performance.now() + 250;
   focusFirst(box);
   return box;
 }
@@ -87,11 +89,18 @@ function focusFirst(root?: ParentNode) {
 let navCooldown = 0;
 function padNav(now: number) {
   requestAnimationFrame(padNav);
-  if (document.body.dataset.ingame === '1') return;
-  pollDevices();
+  const ingame = document.body.dataset.ingame === '1';
+  // en carrera solo se navega con el mando dentro de una ventana (pausa, resultados); la carrera lee los botones sola
+  if (!ingame) pollDevices();
   const pads = navigator.getGamepads?.() ?? [];
   const p = [...pads].find(x => x && x.connected);
   if (!p) return;
+  // A y B actúan solo al apretarlos (no mientras se mantienen), y al cambiar de pantalla hay una
+  // pequeña espera: así no se entra y se sale de golpe.
+  const a = !!p.buttons[0]?.pressed, b = !!p.buttons[1]?.pressed;
+  const aDown = a && !prevA, bDown = b && !prevB;
+  prevA = a; prevB = b;
+  if (ingame && !modalEl) return;
   const list = focusables();
   if (!list.length) return;
   const active = document.activeElement as HTMLElement;
@@ -114,12 +123,16 @@ function padNav(now: number) {
     list[idx].focus();
     list[idx].scrollIntoView({ block: 'nearest' });
   } else if (!(up || down || left || right)) navCooldown = 0;
-  if (p.buttons[0]?.pressed && now > navCooldown && active && list.includes(active)) {
-    navCooldown = now + 250;
+  if (now < screenLock) return;
+  if (aDown && active && list.includes(active)) {
+    screenLock = now + 200;
     active.click();
+    return;
   }
-  if (pressed('pause') || (p.buttons[1]?.pressed && now > navCooldown)) {
-    navCooldown = now + 250;
+  if ((!ingame && pressed('pause')) || bDown) {
+    screenLock = now + 200;
     (document.querySelector('.modal [data-back], [data-back]') as HTMLElement | null)?.click();
   }
 }
+let prevA = true, prevB = true;
+let screenLock = 0;

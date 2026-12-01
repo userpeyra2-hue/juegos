@@ -64,12 +64,15 @@ export interface Controls {
   clutch: number; // 0..1 (1 = apretado)
   shiftUp: boolean; // flanco
   shiftDown: boolean;
+  drift?: number; // 0..1 botón de derrapar: suelta la cola y apaga la estabilidad
 }
-export const NO_CONTROLS: Controls = { throttle: 0, brake: 0, steer: 0, handbrake: 0, clutch: 0, shiftUp: false, shiftDown: false };
+export const NO_CONTROLS: Controls = { throttle: 0, brake: 0, steer: 0, handbrake: 0, clutch: 0, shiftUp: false, shiftDown: false, drift: 0 };
 
 export interface DriveAssist {
   autoGear: boolean;
   countersteer: number; // 0..1
+  /** Manejo arcade: más agarre, dirección rápida, control de estabilidad y de tracción (se apagan al derrapar). */
+  arcade?: boolean;
 }
 
 export interface Wheel {
@@ -102,6 +105,8 @@ export interface CarState {
   hint: number;
   reverseTimer: number;
   shiftCool: number;
+  driftOn: boolean; // el botón de derrapar estaba apretado el paso anterior
+  stab: number; // 0..1 cuánto actúa el control de estabilidad (vuelve de a poco al soltar el derrape)
   // salidas útiles
   speed: number;
   slipAngle: number; // ángulo de derrape (rad)
@@ -120,7 +125,7 @@ export function createState(track: Track, slot: { x: number; z: number; y: numbe
     x: slot.x, y: slot.y, z: slot.z, vx: 0, vy: 0, vz: 0, heading: slot.heading, yawRate: 0, steer: 0,
     wheels: [wheel(), wheel(), wheel(), wheel()],
     engineW: 0, gear: 1, shiftTimer: 0, pendingGear: 1, clutchIn: true, boost: 0, temp: 20,
-    axS: 0, ayS: 0, grounded: true, lastGroundY: slot.y, hint: slot.i, reverseTimer: 0, shiftCool: 0,
+    axS: 0, ayS: 0, grounded: true, lastGroundY: slot.y, hint: slot.i, reverseTimer: 0, shiftCool: 0, driftOn: false, stab: 1,
     speed: 0, slipAngle: 0, wallHit: 0, wallGap: 99, trackD: 0, limiter: false,
   };
 }
@@ -156,6 +161,16 @@ export function stepCar(s: CarState, p: VehicleParams, c: Controls, assist: Driv
   let u = s.vx * sinH + s.vz * cosH;
   let w = s.vx * cosH - s.vz * sinH;
   const speed = Math.hypot(u, w);
+
+  // ---------- botón de derrapar y estabilidad ----------
+  const arcade = !!assist.arcade;
+  const drift = c.drift ?? 0;
+  const sliding = drift > 0.3 || c.handbrake > 0.1;
+  // la estabilidad se apaga mientras derrapás y vuelve en ~0.7 s al soltar (el auto se endereza solo)
+  s.stab = sliding ? 0 : Math.min(1, s.stab + dt / 0.7);
+  // al apretar derrapar, un golpe de cola hacia donde estás girando
+  if (drift > 0.5 && !s.driftOn && speed > 6 && s.grounded) s.yawRate += -c.steer * 0.8;
+  s.driftOn = drift > 0.5;
 
   // ---------- pista: altura, superficie, pendiente ----------
   const q = track.query(s.x, s.z, s.hint);
@@ -239,6 +254,12 @@ export function stepCar(s: CarState, p: VehicleParams, c: Controls, assist: Driv
   }
   const surfaceMul = e.surface[s.wheels[2].surface] * 0.5 + e.surface[s.wheels[3].surface] * 0.5;
   s.limiter = s.engineW >= redW;
+  // control de tracción (arcade): no deja patinar las ruedas traseras salvo que estés derrapando
+  if (arcade && s.stab > 0.5 && throttle > 0 && s.gear > 0) {
+    const rw = ((s.wheels[2].w + s.wheels[3].w) / 2) * p.radius;
+    const sr = (rw - u) / Math.max(4, Math.abs(u));
+    if (sr > 0.12) throttle *= Math.max(0.25, 1 - (sr - 0.12) * 4 * s.stab);
+  }
   if (s.shiftTimer > 0) throttle = 0; // al cambiar se levanta el pie
   let te = curveTorque(e, rpm) * (1 + e.turboBoost * s.boost) * derate * surfaceMul * throttle;
   if (s.limiter) te = 0;
@@ -263,7 +284,7 @@ export function stepCar(s: CarState, p: VehicleParams, c: Controls, assist: Driv
   const beta = speed > 2 ? Math.atan2(w, Math.abs(u)) : 0;
   let target = -c.steer * p.steerMax + assist.countersteer * beta * (1 - Math.abs(c.steer) * 0.35);
   target = Math.max(-p.steerMax, Math.min(p.steerMax, target));
-  const steerRate = 5.5; // rad/s
+  const steerRate = arcade ? 9 : 5.5; // rad/s
   s.steer += Math.max(-steerRate * dt, Math.min(steerRate * dt, target - s.steer));
 
   // ---------- ruedas ----------
@@ -287,7 +308,9 @@ export function stepCar(s: CarState, p: VehicleParams, c: Controls, assist: Driv
     wh.surface = wh.onRoad ? track.surfaceAt(ti) : track.def.shoulder;
     const load = s.grounded ? Math.max(30, loads[i]) : 0;
     wh.load = load;
-    const mu = (i < 2 ? p.muF : p.muR) * SURFACE_MU[wh.surface] * p.surfaceGrip[wh.surface];
+    let mu = (i < 2 ? p.muF : p.muR) * SURFACE_MU[wh.surface] * p.surfaceGrip[wh.surface];
+    if (arcade) mu *= i < 2 ? 1.3 : 1.18;
+    if (i >= 2 && drift > 0) mu *= 1 - (arcade ? 0.32 : 0.4) * drift; // derrapar: la cola pierde agarre
     const Fz0 = (m * G) / 4;
     const sens = 1 - 0.12 * (load / Fz0 - 1); // sensibilidad a la carga
     D[i] = mu * load * Math.max(0.6, sens);
@@ -434,6 +457,23 @@ export function stepCar(s: CarState, p: VehicleParams, c: Controls, assist: Driv
   s.vx += ax * dt;
   s.vz += az * dt;
   s.yawRate += (Tz / p.iz) * dt;
+  if (arcade && s.grounded && speed > 2 && s.stab > 0) {
+    // control de estabilidad: el auto gira lo que pide el volante (sin pasarse del agarre) y no se cruza solo
+    const maxYaw = (1.3 * G) / Math.max(1, Math.abs(u));
+    const want = Math.max(-maxYaw, Math.min(maxYaw, (u * Math.tan(s.steer)) / (p.a + p.b)));
+    s.yawRate += (want - s.yawRate) * Math.min(1, 6 * s.stab * dt);
+    const nw = (s.vx * cosH - s.vz * sinH) * (1 - Math.min(1, 3 * s.stab * dt));
+    const nu = s.vx * sinH + s.vz * cosH;
+    s.vx = nu * sinH + nw * cosH;
+    s.vz = nu * cosH - nw * sinH;
+  }
+  if (arcade && s.grounded && speed > 5 && s.stab < 1) {
+    // derrapando en arcade: el ángulo se controla fácil y el auto no trompea (tope suave ~45°)
+    const beta = Math.atan2(w, Math.abs(u) + 0.5);
+    const over = Math.abs(beta) - 0.75;
+    if (over > 0) s.yawRate += Math.sign(beta) * over * 14 * dt;
+    s.yawRate *= 1 - 0.9 * dt;
+  }
   if (!s.grounded) s.yawRate *= 0.999;
   // amortiguación de guiñada casi parado
   if (speed < 1 && Math.abs(s.yawRate) < 0.5) s.yawRate *= 0.9;

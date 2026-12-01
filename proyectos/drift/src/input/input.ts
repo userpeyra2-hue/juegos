@@ -4,11 +4,11 @@
 // Se guarda en localStorage ("controls.cfg" del navegador).
 import type { Controls } from '../physics/vehicle.ts';
 
-export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'handbrake' | 'shiftUp' | 'shiftDown' | 'clutch' | 'camera' | 'reset' | 'pause' | 'chat';
-export const ACTIONS: Action[] = ['throttle', 'brake', 'left', 'right', 'handbrake', 'shiftUp', 'shiftDown', 'clutch', 'camera', 'reset', 'pause', 'chat'];
+export type Action = 'throttle' | 'brake' | 'left' | 'right' | 'drift' | 'handbrake' | 'shiftUp' | 'shiftDown' | 'clutch' | 'camera' | 'reset' | 'pause' | 'chat';
+export const ACTIONS: Action[] = ['throttle', 'brake', 'left', 'right', 'drift', 'handbrake', 'shiftUp', 'shiftDown', 'clutch', 'camera', 'reset', 'pause', 'chat'];
 export const ACTION_NAMES: Record<Action, string> = {
   throttle: 'Acelerar', brake: 'Frenar / reversa', left: 'Girar a la izquierda', right: 'Girar a la derecha',
-  handbrake: 'Freno de mano', shiftUp: 'Subir cambio', shiftDown: 'Bajar cambio', clutch: 'Embrague',
+  drift: 'Derrapar', handbrake: 'Freno de mano', shiftUp: 'Subir cambio', shiftDown: 'Bajar cambio', clutch: 'Embrague',
   camera: 'Cambiar cámara', reset: 'Volver al último checkpoint', pause: 'Pausa', chat: 'Chat (online)',
 };
 
@@ -28,12 +28,12 @@ export interface ControlConfig {
 export const DEFAULT_CONTROLS: ControlConfig = {
   keyboard: {
     throttle: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-    handbrake: ['Space'], shiftUp: ['ShiftLeft'], shiftDown: ['ControlLeft'], clutch: ['KeyQ'],
+    drift: ['ShiftLeft', 'ShiftRight'], handbrake: ['Space'], shiftUp: ['KeyE'], shiftDown: ['KeyQ'], clutch: ['ControlLeft'],
     camera: ['KeyC'], reset: ['KeyR'], pause: ['Escape', 'KeyP'], chat: ['KeyT'],
   },
   gamepad: {
-    throttle: ['b7'], brake: ['b6'], left: ['a0-'], right: ['a0+'], handbrake: ['b0', 'b2'],
-    shiftUp: ['b5'], shiftDown: ['b4'], clutch: ['b1'], camera: ['b3'], reset: ['b8'], pause: ['b9'], chat: [],
+    throttle: ['b7'], brake: ['b6'], left: ['a0-'], right: ['a0+'], drift: ['b4'], handbrake: ['b0'],
+    shiftUp: ['b5'], shiftDown: ['b2'], clutch: ['b1'], camera: ['b3'], reset: ['b8'], pause: ['b9'], chat: [],
   },
   deadzone: 0.12, curve: 1.6, triggerSens: 1, steerMode: 'progressive', keySteerSpeed: 5, vibration: 0.7,
 };
@@ -44,6 +44,18 @@ function loadConfig(): ControlConfig {
     const raw = localStorage.getItem(KEY);
     if (!raw) return structuredClone(DEFAULT_CONTROLS);
     const c = JSON.parse(raw);
+    // controles guardados antes del botón de derrapar: Shift y LB pasan a ser "Derrapar"
+    if (c.keyboard && !c.keyboard.drift) {
+      const d = DEFAULT_CONTROLS;
+      if (c.gamepad?.handbrake) c.gamepad.handbrake = (c.gamepad.handbrake as string[]).filter(b => b !== 'b2');
+      const fixes: [Record<string, string[]>, Record<Action, string[]>, string[]][] = [[c.keyboard, d.keyboard, ['ShiftLeft', 'ShiftRight']], [c.gamepad ?? {}, d.gamepad, ['b4']]];
+      for (const [map, def, taken] of fixes) {
+        for (const a of Object.keys(map) as Action[]) {
+          map[a] = (map[a] as string[]).filter(b => !taken.includes(b));
+          if (!map[a].length) map[a] = [...def[a]];
+        }
+      }
+    }
     return {
       ...structuredClone(DEFAULT_CONTROLS), ...c,
       keyboard: { ...DEFAULT_CONTROLS.keyboard, ...c.keyboard },
@@ -213,7 +225,7 @@ export function readControls(dt: number, speed: number): Controls {
   const p = pad();
   const thr = actionValue('throttle', p), brk = actionValue('brake', p);
   const l = actionValue('left', p), r = actionValue('right', p);
-  const hb = actionValue('handbrake', p), cl = actionValue('clutch', p);
+  const hb = actionValue('handbrake', p), cl = actionValue('clutch', p), dr = actionValue('drift', p);
   const trig = (v: number) => Math.min(1, Math.pow(v, 1 / controls.triggerSens));
   // dirección: stick con zona muerta y curva, o teclado con rampa
   const stick = r.pad - l.pad;
@@ -236,6 +248,7 @@ export function readControls(dt: number, speed: number): Controls {
     steer: Math.max(-1, Math.min(1, steer)),
     handbrake: Math.max(hb.key, hb.pad > 0.3 ? 1 : 0),
     clutch: Math.max(cl.key, cl.pad > 0.3 ? 1 : 0),
+    drift: Math.max(dr.key, dr.pad > 0.3 ? 1 : 0),
     shiftUp: pressed('shiftUp'),
     shiftDown: pressed('shiftDown'),
   };
